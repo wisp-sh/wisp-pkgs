@@ -1,8 +1,0 @@
-Component built successfully
-Traceback (most recent call last):
-  File "/home/luap/vise-buildtools/python/bootstrap_strings.py", line 72, in <module>
-    if __name__=='__main__':main()
-                            ~~~~^^
-  File "/home/luap/vise-buildtools/python/bootstrap_strings.py", line 64, in main
-    raise ValueError(f'string template exceeds 16 MiB: {template.stat().st_size}; retained at {evidence}')
-ValueError: string template exceeds 16 MiB: 17916333; retained at /home/luap/vise-buildtools/python/dist/strings-blocked

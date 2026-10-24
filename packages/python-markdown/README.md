@@ -1,15 +1,30 @@
-# Python-Markdown 3.9
+# Python-Markdown
 
-The recipe embeds the unmodified official Python-Markdown 3.9 package source in a source map and loads it through a guest Python importer. CPython compiles and executes each imported module inside Wasmtime. The host reads and serializes Python files without importing, compiling, or executing application source. The source provider and final validation run as WASI guests. Required pure Python standard-library sources come from the pinned official CPython 3.14.0 archive. The host compresses the source map as data; guest CPython decompresses, compiles and executes it. This avoids snapshotting the imported modules into the reusable runtime. `component.wasm.build.json` records the wrapper, every upstream Python source hash, the source-map digest, runtime template, and compiler stages.
+Python-Markdown 3.9.0, packaged from pinned upstream sources with the
+Wasm-hosted Python toolchain. Caller-supplied Markdown and eleven bundled extensions.
 
-The real public string API is `wisp:python-strings/api@0.1.0.transform(text) -> result<string,string>`. Pass a JSON object containing `text` and optionally `extensions`. Example request: `{"text":"Hello **世界**","extensions":["nl2br"]}`. The result is upstream XHTML. JSON syntax/type errors and unsupported extensions return WIT errors. Supported bundled extensions are tables, fenced_code, sane_lists, nl2br, smarty, md_in_html, def_list, abbr, footnotes, attr_list, and toc. Extension instances are loaded through actual Python package imports. Arbitrary third-party plugins, file input/output, and codehilite's Pygments dependency are outside scope. Python-Markdown preserves raw HTML; sanitize untrusted HTML in the consuming application.
+## Supported interface
 
-`validate()` loads the application through guest CPython. `runtime-info()` identifies CPython and its WASI platform. The existing integer-only Python compiler remains available. This package adds `python/compile_strings.py`, a reusable package loader and string WIT adapter with a separate `dist/strings` template.
+The interface described here has passed its package runtime checks.
 
-Build with `python3 packages/python-markdown/build.py --out out/round2/python-markdown`. Add `--offline` once the official sdist is cached and installed bootstrap tools are available. The first build creates the reusable string runtime with pinned native componentize-py, wasm-opt, wasm-tools and wac. Those tools are bootstrap-only, do not receive Markdown source, and are documented in `compiler-bootstrap.json`. No compiler bootstrap is rebuilt. Subsequent user source packaging, compilation, linking/source-provider replacement and validation use the Wasmtime-hosted tools in vise-buildtools. All compiler and bootstrap processes take the shared advisory memory lock. Native guard logs cover the application stages.
+- JSON request through string WIT; no arbitrary third-party plugins or file API.
+- WASI 0.2.9 reactor has no inherited network or filesystem preopens; generated hosts deny TCP, UDP and DNS.
 
-The working Component is 16,527,501 bytes, within the 16 MiB cap. It passes nine direct runtime cases and fourteen same-instance checks, including eleven extensions and 100 Unicode renders after recoverable errors. The native-compiler guard also passes. Native Python only drives the Wasmtime host API during the same-instance tests; it never imports or executes Markdown application source.
+The WIT contract and wrapper sources in this directory define the exported API.
 
-Wisp admits the exact pinned upstream WASI 0.2.9 reactor contract used by componentize-py 0.25.1. CPython retains socket imports even when this API does not use sockets. The generated Node host denies TCP/UDP creation and DNS with the standard access-denied error; the Rust host disables TCP, UDP and name lookup and grants no network or filesystem preopens. Structural signature and resource checks remain enforced. compiler-patches/wisp-wasi-0.2.9.patch retains the source change, upstream WIT bytes, license notices and checksum provenance. The npm and Rust archives pass Wisp validation, and the generated Node consumer passes Unicode, error recovery, all eleven extensions and 100 repeated calls. The report also records direct tests of the generated host denial behavior. Historical admission failures remain under logs. Use --reuse-component --offline to validate the unchanged component receipt before retrying packaging in an output without an existing library directory.
+Upstream Markdown preserves raw HTML in rendered output. Sanitize the result
+before displaying content from untrusted authors in a web page.
 
-The Wisp release version is 3.9.0, the semantic-version form of upstream 3.9. Upstream BSD-3-Clause, CPython/PSF, componentize-py, linked runtime and compiler notices are retained in the output. The intended npm and Rust archives embed their combined text. No public publishing occurs.
+## Build and verify
+
+Run from the repository root with the compiler packages provisioned:
+
+```sh
+python3 build.py build python-markdown --out out/python-markdown-run
+python3 build.py verify python-markdown --out out/python-markdown-run
+python3 build.py package python-markdown --out out/python-markdown-run --dist dist/python-markdown-run
+```
+
+See [compiler setup and offline builds](../../docs/recipes.md). Use a fresh
+output directory. Upstream archives and their digests are pinned in
+[source.json](source.json); license notices are retained in the distribution.

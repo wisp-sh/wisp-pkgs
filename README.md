@@ -1,48 +1,44 @@
-# Wisp packages pre-alpha
+# Wisp packages
 
-> Pre-alpha. APIs, package formats and supported interfaces may change.
+Recipes for building upstream libraries and commands with Wisp's Wasm-hosted
+compilers. Each recipe pins its sources, adapts the supported interface, and
+checks the resulting package before it can be released.
 
-Source repository: [wisp-sh/wisp-pkgs](https://github.com/wisp-sh/wisp-pkgs).
+This project is in early development (pre-alpha). Package formats and interfaces
+may change. See [package support](docs/package-support.md) for tested features
+and current limitations, including the incomplete Arti and Zstandard recipes.
 
-This repository contains [CPDF](cpdf/README.md) and 17 recovered package recipes.
-The [package support record](docs/recovered-packages.md) documents each recipe's
-language, tested interface, limitations and saved result. Fourteen recovered
-packages have recorded passing results. Arti and Zstandard remain incomplete;
-qrcodegen and the combined consumer example remain unverified.
+## Build a package
 
-## Build and verify
-
-[CPDF](cpdf/README.md) packages Coherent PDF Command Line Tools and CamlPDF 2.9.2
-with the Wasm hosted OCaml compiler. The other recipes use the shared runner:
+Clone [Wisp](https://github.com/wisp-sh/wisp) and
+[wisp-buildtools](https://github.com/wisp-sh/wisp-buildtools) alongside this repo,
+then follow the [compiler setup guide](docs/recipes.md). Linux x86_64 is the
+current CI build platform.
 
 ```sh
 python3 build.py list
-python3 build.py build sqlite --out out/run-01
-python3 build.py verify sqlite --out out/run-01
-python3 build.py package sqlite --out out/run-01 --dist dist/run-01
-python3 -m unittest discover -s tests -v
+python3 build.py build sqlite --out out/sqlite-run
+python3 build.py verify sqlite --out out/sqlite-run
+python3 build.py package sqlite --out out/sqlite-run --dist dist/sqlite-run
 ```
 
-See [the build guide](docs/recipes.md) for compiler provisioning, tool overrides,
-offline builds and incomplete compatibility bundles. Generated archives, source
-caches and build outputs are excluded from Git. The saved [results](results.json)
-and [reports](reports/) retain the historical evidence; importing a recipe does
-not count as a fresh build. All recipes are pre-alpha, including those with
-passing results.
+A package ZIP includes its runtime artifacts, source recipe, notices and a
+verification summary with artifact hashes. Build logs and diagnostic reports
+remain local. CPDF uses its own [command package recipe](cpdf/README.md).
 
-## CI publication
+## Packages and releases
 
-Pushes and pull requests check both CPDF and the recovered recipes without
-publication credentials. The [CI publication workflows](docs/publishing.md)
-build and upload verified packages to Wisp server on matching `PACKAGE-vVERSION` releases. CPDF retains its
-command/source archives; recovered recipes publish verified ZIP bundles with
-their components, generated packages, reports and notices. Pushes and PRs build
-affected recipes. Manual dispatch can build one recipe or all 17.
+The [support guide](docs/package-support.md) covers all 17 library recipes.
+[Build instructions](docs/recipes.md) describe tool selection, offline builds
+and output verification. [CI and releases](docs/publishing.md) explains how
+maintainers build and publish a versioned package.
 
-The [language support matrix](https://github.com/wisp-sh/wisp-buildtools/blob/main/docs/language-support.md)
-describes compiler support. Per-package restrictions are documented here.
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) to add a recipe or run checks.
 
 ## License
 
-Wisp-authored code in this repository uses Apache-2.0. Upstream sources, compiler
-payloads and packaged applications retain their own licenses and notices.
+Wisp-authored code uses Apache-2.0. Upstream packages and compiler/runtime
+components retain their own licenses. Every distribution must retain their
+source obligations and notices; see each recipe's source lock and license files.

@@ -1,8 +1,5 @@
 # CPDF for WASI
 
-This Wisp packaging integration is pre-alpha. CPDF retains its upstream 2.9.2
-version; the Wisp command package format and publication interface may change.
-
 CPDF and CamlPDF 2.9.2, built from pinned upstream sources with the OCaml 4.14.2
 toolchain in `../../wisp-buildtools/ocaml`. OCaml compilation, C stub compilation,
 linking and Component assembly run inside Wasm. The resulting command includes

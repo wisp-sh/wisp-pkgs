@@ -7,7 +7,7 @@
 !.env.example
 *.py[cod]
 
-# Recovered recipe outputs and downloaded sources
+# Recipe outputs and downloaded sources
 .cache/
 **/.cache/
 **/cache/
@@ -15,3 +15,8 @@ out/
 **/out/
 node_modules/
 **/node_modules/
+
+# Internal diagnostics belong outside the source repository.
+/evidence/
+/reports/
+/plans/

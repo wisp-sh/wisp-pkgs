@@ -28,8 +28,7 @@ class Recipe:
         shutil.copyfile(HERE/'source.json',self.out/'source.json'); shutil.copyfile(HERE/'package.wit',self.out/'package.wit')
         (self.out/'wit').mkdir(exist_ok=True);shutil.copyfile(HERE/'package.wit',self.out/'wit/package.wit')
         for path in HERE.iterdir():
-            if path.suffix in {'.java','.kt','.gr'} or path.name in {'README.md','integration-notes.json'}: shutil.copyfile(path,self.out/path.name)
-        if (HERE/'evidence').is_dir(): shutil.copytree(HERE/'evidence',self.out/'evidence',dirs_exist_ok=True)
+            if path.suffix in {'.java','.kt','.gr'} or path.name in {'README.md'}: shutil.copyfile(path,self.out/path.name)
         self.save()
     def save(self):write_json(self.out/'report.json',self.report)
     def fetch(self,record):

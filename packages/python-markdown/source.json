@@ -993,7 +993,6 @@
   },
   "runtimeBootstrapWac": {
     "sha256": "250c11762916ba733c7d22b62487580f21270ec9dde4f13460ea69d300e25406",
-    "path": "/home/luap/vise/.tools/build/wac",
     "scope": "reusable runtime template bootstrap only"
   },
   "stdlibSources": {

@@ -2,13 +2,16 @@
 import importlib.util
 import json
 import os
+import sys
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = Path(os.environ.get('WISP_BUILDTOOLS_ROOT', '/home/luap/vise-buildtools'))
+sys.path.insert(0,str(ROOT))
+from package_support import checkout_root
+TOOLS = Path(os.environ.get('WISP_BUILDTOOLS_ROOT', checkout_root('wisp-buildtools','vise-buildtools')))
 spec = importlib.util.spec_from_file_location('swift_runtime', TOOLS / 'swift/runtime.py')
 runtime = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runtime)
@@ -17,7 +20,7 @@ spec.loader.exec_module(runtime)
 class CompilerImageLoading(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        os.environ.setdefault('WISP_WASMTIME_PYTHON', '/home/luap/vise/.tools/shared-hosts/wasmtime-python-49.0.0')
+        os.environ.setdefault('WISP_WASMTIME_PYTHON', str(checkout_root('wisp','vise')/'.tools/shared-hosts/wasmtime-python-49.0.0'))
         cls.wasmtime = runtime.binding()
         cls.engine = cls.wasmtime.Engine()
         cls.temporary = ROOT / '.cache/swift-small/test-tmp'

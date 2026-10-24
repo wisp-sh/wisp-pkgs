@@ -1,5 +1,0 @@
---- /dev/null
-+++ python/wit_strings/deps/python/source.wit
-@@ -0,0 +1,2 @@
-+package wisp:python@0.1.0;
-+interface source { get: func() -> string; }

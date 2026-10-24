@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Select, build and prepare recovered pre-alpha packages for isolated CI uploads."""
+"""Select, build and prepare packages for isolated CI uploads."""
 from __future__ import annotations
 
 import argparse

@@ -86,7 +86,7 @@ def main():
                     if available_kib < 1792 * 1024:
                         raise RuntimeError(f'Streamed Swift requires 1.75 GiB MemAvailable, including 512 MiB headroom over the measured 1.22 GiB cold primary peak; observed {available_kib} KiB.')
                 elif available_kib < 3 * 1024 * 1024:
-                    raise RuntimeError(f'Swift compiler bootstrap needs at least 3 GiB MemAvailable after repeated 2.0-2.3 GiB OOM kills; observed {available_kib} KiB. See evidence/kernel-oom.log.')
+                    raise RuntimeError(f'Swift compiler bootstrap needs at least 3 GiB MemAvailable; observed {available_kib} KiB.')
             if resource['diskFreeBytes'] < 80 * 1024 * 1024:
                 raise RuntimeError('less than 80 MiB free before ' + label)
         return run(argv, out=out, label=label, report=report, env=env, timeout=timeout)
@@ -175,7 +175,6 @@ def main():
                        compilerVersion=json.loads((tools / lang / 'dist/manifest.json').read_text()).get('version', {'zig':'0.17.0','nim':'2.2.12'}.get(lang)),
                        compilerManifestSha256=digest(tools / lang / 'dist/manifest.json'),
                        compilerRunner={'path':str(tools / lang / 'compile.py'), 'sha256':digest(tools / lang / 'compile.py')},
-                       compilerPatchSha256=digest(HERE / 'compiler.patch'),
                        recipeInputs={p.name:digest(p) for p in sorted(HERE.iterdir()) if p.is_file() and p.name != 'build.py' and p.suffix in {'.py', '.wit', '.patch', '.nim', '.zig', '.swift'}},
                        sources=[dict(path=str(p), sha256=digest(p), bytes=p.stat().st_size) for p in inputs],
                        compilerLock=str(ROOT / '.cache/compiler-memory.lock'),
@@ -221,8 +220,6 @@ def main():
                 argv = wasm_tools.command('component', 'new', out / 'embedded.wasm', '-o', out / 'component.wasm', *extra)
                 execute('component', argv, heavy=True)
             receipt['compilerRunner']['sha256'] = digest(tools / lang / 'compile.py')
-            receipt['compilerPatchSha256'] = digest(HERE / 'compiler.patch')
-            shutil.copyfile(HERE / 'compiler.patch', out / 'compiler.patch')
             receipt['commands'] = list(report['commands'])
             receipt['componentSha256'] = digest(out / 'component.wasm')
             receipt['generatedInputs'] = [artifact(out,p) for p in sorted(out.rglob('*')) if p.is_file() and (p.parent.name == 'generated' or p.name in ['generated.c','backend.json','hosted-build.json'])]
@@ -255,10 +252,8 @@ def main():
     finally:
         if compiler_lock is not None: compiler_lock.close()
         if lang == 'swift' and (cache / 'work/swift-modules/module-build.json').is_file(): shutil.copyfile(cache / 'work/swift-modules/module-build.json', out / 'swift-module-build.json')
-        for filename in ['README.md', 'compiler.patch', 'compiler-changes.json', 'upstream.patch', 'integration-notes.json']:
+        for filename in ['README.md', 'compiler.patch', 'upstream.patch']:
             if (HERE / filename).is_file(): shutil.copyfile(HERE / filename, out / filename)
-        if (HERE / 'evidence').is_dir():
-            shutil.copytree(HERE / 'evidence', out / 'evidence', dirs_exist_ok=True)
         if lang == 'swift':
             succeeded = report['status'] == 'passed'
             runtime_passed = any(t['name'] == 'Wasmtime public API runtime probe' and t['passed'] for t in report['tests'])

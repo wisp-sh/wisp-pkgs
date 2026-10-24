@@ -288,7 +288,6 @@ def main():
         if lock is not None:lock.close()
         for name in ['source.json','compiler-compatibility.json','dependency-patches.json','README.md']:
             if (HERE/name).is_file():shutil.copyfile(HERE/name,out/name)
-        if (HERE/'evidence').is_dir():shutil.copytree(HERE/'evidence',out/'evidence',dirs_exist_ok=True)
         report['artifacts']=[artifact(out,p) for p in sorted(out.rglob('*')) if p.is_file() and p.name!='report.json' and ('native-guards' not in p.parts or p.name=='attempts.log')]
         write_json(out/'report.json',report)
         print('ts-rust: '+report['status']+'; '+str(out/'report.json'))

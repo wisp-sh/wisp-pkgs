@@ -69,7 +69,7 @@ def main():
             add(output, f'{source_root}/upstream/{name}/.source-revision', (selected['revision'] + '\n').encode())
         # Include the exact local runtime port and its upstream OCaml sources.
         for path in sorted((tools / 'ocaml').rglob('*')):
-            if (path.is_file() and not any(part.startswith('.') or part in ('dist', 'verification', '__pycache__')
+            if (path.is_file() and not any(part.startswith('.') or part in ('dist', 'verification', '__pycache__', 'evidence', 'logs', 'plans')
                                            for part in path.relative_to(tools / 'ocaml').parts)):
                 add(output, f'{source_root}/toolchain/ocaml/{path.relative_to(tools / "ocaml")}', path.read_bytes())
         upstream_ocaml = tools / 'ocaml/.toolchains/ocaml-4.14.2.tar.gz'
@@ -85,9 +85,12 @@ def main():
     shutil.copy2(ROOT / 'run.py', dist / 'run.py')
     shutil.copy2(ROOT / 'source.lock.json', dist / 'source.lock.json')
     payload = [dist / name for name in ('cpdf.wasm', 'cpdf.component.wasm', 'README.md', 'run.py',
-               'source.lock.json', 'build.json', 'verification.json', 'wisp.toml', sources.name)]
+               'source.lock.json', 'wisp.toml', sources.name)]
     for directory in ('licenses', 'ocaml', 'wit', 'release'):
-        payload += [path for path in sorted((dist / directory).rglob('*')) if path.is_file()]
+        payload += [path for path in sorted((dist / directory).rglob('*')) if path.is_file()
+                    and not any(part in {'build', 'logs', 'evidence', 'verification', '__pycache__'} for part in path.relative_to(dist).parts)
+                    and path.name not in {'build.json', 'verification.json'}
+                    and not path.name.endswith(('.log', '.build.json'))]
     inventory = {str(path.relative_to(dist)): {'sha256': digest(path), 'bytes': path.stat().st_size}
                  for path in payload}
     metadata = {'schema': 1, 'name': 'coherentpdf:cpdf', 'version': version,

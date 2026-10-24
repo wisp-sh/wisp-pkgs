@@ -1,6 +1,6 @@
 from pathlib import Path
 import json,os,sys
-sys.path.insert(0,os.environ.get('WISP_WASMTIME_PYTHON','/home/luap/vise/.tools/shared-hosts/wasmtime-python-49.0.0'))
+if os.environ.get('WISP_WASMTIME_PYTHON'):sys.path.insert(0,os.environ['WISP_WASMTIME_PYTHON'])
 import wasmtime
 from wasmtime.component import Component,Linker
 c=wasmtime.Config();c.wasm_component_model=True;c.wasm_exceptions=True;c.cranelift_opt_level='none';c.cache=True;c.parallel_compilation=False

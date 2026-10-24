@@ -1,7 +1,12 @@
 import {spawnSync} from 'node:child_process';
+import {mkdirSync} from 'node:fs';
+import {dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+const compilerLock = process.env.WISP_COMPILER_MEMORY_LOCK ?? fileURLToPath(new URL('../../.cache/compiler-memory.lock', import.meta.url));
+mkdirSync(dirname(compilerLock), {recursive:true});
 // Acquire the shared lock before importing the generated WebAssembly library.
 if (process.argv[3] !== '--locked') {
-  const result=spawnSync('/usr/bin/flock', ['/home/luap/.t3/projects/wisp-pkgs/.cache/compiler-memory.lock', process.execPath, process.argv[1], process.argv[2], '--locked'], {stdio:'inherit'});
+  const result=spawnSync('/usr/bin/flock', [compilerLock, process.execPath, process.argv[1], process.argv[2], '--locked'], {stdio:'inherit'});
   process.exit(result.status ?? 1);
 }
 import assert from 'node:assert/strict';

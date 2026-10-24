@@ -172,7 +172,7 @@
     "zmij-1.0.21-LICENSE-MIT": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
   },
   "compilerNoticeFiles": {
-    "compiler-patches/notices/esbuild-0.28.2-LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
-    "compiler-patches/notices/go-1.27.2-LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+    "notices/compiler-esbuild-0.28.2-LICENSE.md": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+    "notices/compiler-go-1.27.2-LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
   }
 }

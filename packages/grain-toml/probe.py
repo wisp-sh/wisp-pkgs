@@ -1,9 +1,11 @@
 from pathlib import Path
 import fcntl,json,os,sys,traceback
-sys.path.insert(0,'/home/luap/vise/.tools/shared-hosts/wasmtime-python-49.0.0')
+if os.environ.get('WISP_WASMTIME_PYTHON'):sys.path.insert(0,os.environ['WISP_WASMTIME_PYTHON'])
 import wasmtime
 from wasmtime.component import Component,Linker
-with Path('/home/luap/.t3/projects/wisp-pkgs/.cache/compiler-memory.lock').open('a') as lock:
+lock_path=Path(os.environ.get('WISP_COMPILER_MEMORY_LOCK',Path(__file__).resolve().parents[2]/'.cache/compiler-memory.lock'))
+lock_path.parent.mkdir(parents=True,exist_ok=True)
+with lock_path.open('a') as lock:
  fcntl.flock(lock,fcntl.LOCK_EX)
  c=wasmtime.Config();c.wasm_component_model=True;c.wasm_exceptions=True;c.cranelift_opt_level='none';c.cache=True;c.parallel_compilation=False
  e=wasmtime.Engine(c);component=Component.from_file(e,sys.argv[1]);linker=Linker(e);linker.add_wasip2()

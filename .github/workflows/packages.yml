@@ -1,4 +1,4 @@
-name: Build pre-alpha package recipes
+name: Build package recipes
 on:
   push:
     paths: ['packages/**', 'ci/**', 'build.py', 'package_support.py', 'verify_dist.py', 'patches/**', '.github/workflows/packages.yml', '.github/workflows/recipe.yml']

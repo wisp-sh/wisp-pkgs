@@ -76,7 +76,6 @@ def retain_inputs(out):
     archive=ROOT/'.cache/round2'/spec['name']/'source.tar.gz'
     if digest(archive)!=spec['sha256']:raise ValueError('source archive checksum changed')
     shutil.copyfile(archive,target/'source.tar.gz')
-    if (PACKAGE/'compiler-patches').exists():shutil.copytree(PACKAGE/'compiler-patches',out/'compiler-evidence',dirs_exist_ok=True)
     for filename in ['browser-process.ts','browser-buffer.ts','check-library.mjs']:
         if (PACKAGE/filename).is_file():shutil.copyfile(PACKAGE/filename,out/filename)
 

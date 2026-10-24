@@ -19,15 +19,55 @@ PACKAGES = ('arti', 'sqlite', 'pugixml', 'gojq', 'markdown-it',
             'qrcodegen', 'zstd')
 
 
+
+# These records remain in local build output or private development storage.
+_PRIVATE_DIRECTORIES = {'evidence', 'compiler-evidence', 'final-evidence', 'logs',
+    'compiler-logs', 'native-guards', 'consumers', 'interop', 'compiler',
+    'build-scripts', 'cli-project', 'socks-build', 'client-build',
+    'client-network-preflight', 'rust-guest', 'classes', 'target', 'build'}
+_PRIVATE_FILES = {'compiler-receipt.json', 'compiler-bootstrap.json', 'compiler-manifest.json',
+    'compiler-changes.json', 'integration-notes.json', 'backend.json', 'build-inputs.json',
+    'hosted-build.json', 'swift-module-build.json', 'recipe-inputs.json', 'cargo-metadata.json',
+    'cli-receipt.json', 'feature-probe-receipt.json', 'node-observations.json',
+    'wasmtime-observations.json', 'source-snapshot.json', 'notice-inputs.json',
+    'rust-library-inputs.json', 'jvm-heap-derivation.json', 'report.json', 'resources.json',
+    'PLAN.md', 'STATUS.md', 'SETUP-STATUS.md', 'PACK-STATUS.md'}
+
+
+def public_artifact(name: str) -> bool:
+    path = PurePosixPath(name)
+    # Upstream source and licensing payloads retain their original layout.
+    if path.parts and path.parts[0] in {'source', 'sources', 'licenses', 'notices', 'license-inputs'}:
+        return True
+    return (not any(part in _PRIVATE_DIRECTORIES for part in path.parts)
+            and path.name not in _PRIVATE_FILES
+            and not path.name.startswith(('resources-', 'native-guard'))
+            and not path.name.endswith(('.log', '.jsonl', '.stdout', '.stderr', '.time',
+                                        '.build.json', '.dwo', '.dwp', '.pdb')))
+
+
+def distribution_report(report: dict, artifacts: list[dict]) -> dict:
+    summary = {key: report[key] for key in ('schemaVersion', 'name', 'version', 'status')}
+    summary['tests'] = [{'name': test['name'], 'passed': test.get('passed') is True}
+                        for test in report.get('tests', [])]
+    summary['artifacts'] = artifacts
+    for key in ('scope', 'limitations', 'componentModel', 'wispLibraryPackaged', 'fullyWasmHostedBuild'):
+        if key in report:
+            summary[key] = report[key]
+    if report.get('status') == 'blocked':
+        summary['blockers'] = ['Build incomplete; inspect the local build report for diagnostics.']
+    return summary
+
+
 def recipe_files(directory: Path):
-    ignored = {'cache', 'build', 'out', 'dist', '__pycache__', 'node_modules'}
+    ignored = {'cache', 'build', 'out', 'dist', '__pycache__', 'node_modules', *_PRIVATE_DIRECTORIES}
     for current, directories, files in os.walk(directory, followlinks=False):
         directories[:] = sorted(name for name in directories
                                 if name not in ignored and not name.startswith('.')
                                 and not (Path(current) / name).is_symlink())
         for name in sorted(files):
             path = Path(current) / name
-            if not name.startswith('.') and path.is_file() and not path.is_symlink():
+            if not name.startswith('.') and path.is_file() and not path.is_symlink() and (public_artifact(path.relative_to(directory).as_posix()) or name in {'compiler-bootstrap.json', 'compiler-compatibility.json'}):
                 yield path
 
 
@@ -101,17 +141,13 @@ def bundle(directory: Path, name: str, dist: Path, *, recipes: Path = ROOT / 'pa
     target = dist / f'{name}-{version}{suffix}.zip'
     if target.exists():
         raise ValueError(f'archive exists; choose a fresh dist directory: {target}')
-    payloads = {path.relative_to(directory).as_posix(): path.read_bytes() for path in artifacts}
-    payloads['report.json'] = (directory / 'report.json').read_bytes()
-    if incomplete:
-        for path in recipe_files(directory / 'logs'):
-            payloads[path.relative_to(directory).as_posix()] = path.read_bytes()
-        for milestone in report.get('milestones', {}).values():
-            relative = milestone.get('buildReport')
-            if relative:
-                path = directory / relative
-                if not path.is_symlink() and path.is_file() and path.resolve().is_relative_to(directory):
-                    payloads[relative] = path.read_bytes()
+    public_paths = [path for path in artifacts if public_artifact(path.relative_to(directory).as_posix())]
+    if not public_paths:
+        raise ValueError('package contains no distributable artifacts')
+    payloads = {path.relative_to(directory).as_posix(): path.read_bytes() for path in public_paths}
+    manifest = [{'path': path.relative_to(directory).as_posix(), 'sha256': digest(path),
+                 'bytes': path.stat().st_size} for path in public_paths]
+    payloads['report.json'] = (json.dumps(distribution_report(report, manifest), indent=2) + '\n').encode()
     recipe_payloads = {}
     for path in recipe_files(recipes / name):
         key = 'recipe/packages/' + name + '/' + path.relative_to(recipes / name).as_posix()
@@ -123,7 +159,7 @@ def bundle(directory: Path, name: str, dist: Path, *, recipes: Path = ROOT / 'pa
     for path in sorted((ROOT / 'patches').glob('*.patch')):
         recipe_payloads['recipe/patches/' + path.name] = path.read_bytes()
     # A package may already ship a standalone recipe, including its offline
-    # archives. Keep every reported artifact at its original path and hash.
+    # archives. Keep distributable artifacts at their original path and hash.
     prefix = 'packaging-recipe' if any(key in payloads and payloads[key] != value
                                       for key, value in recipe_payloads.items()) else 'recipe'
     for key, value in recipe_payloads.items():

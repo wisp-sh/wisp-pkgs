@@ -7,6 +7,6 @@
     "patchedSha256": "bffb9adb4c916f6cf4eb045599353857cf8f27af175d6993387a6c05e74ec019",
     "adapter": "patches/num-traits-build.rs",
     "reason": "WASI build scripts cannot spawn rustc. The sole total_cmp feature probe passed using the pinned Wasmtime-hosted Rust1.99.1; only build-time feature selection is adapted.",
-    "probe": "evidence/total-cmp-probe.json"
+    "probe": "probes/total-cmp/src/main.rs"
   }
 ]

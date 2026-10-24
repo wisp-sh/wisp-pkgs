@@ -1,22 +1,22 @@
 # Zstandard
 
-Zstandard v1.5.7, built from pinned upstream C sources with Wasmtime-hosted
-Clang. The recipe combines the compression, decompression, and common sources
-using upstream's single-file generator, then creates a Component and npm/Rust
-archives through Wisp. `source.json` pins the archive hash. Upstream BSD/GPL,
-xxHash, and linked runtime notices accompany the outputs.
+Zstandard 1.5.7, packaged from pinned upstream sources with the
+Wasm-hosted C toolchain. Verified Zstandard Component/npm runtime milestone; admitted Rust archive with native consumer build unresolved.
 
-The October 23 retry compiled and validated the Component, admitted the npm/Rust
-archives, and passed 30 checks. The installed npm archive passed its runtime
-cases, including workspace exhaustion and recovery. Frames exchanged with the
-native zstd CLI decoded correctly in both directions.
+## Supported interface
 
-The native Rust consumer's Cargo build timed out after 1,800 seconds, so its
-execution remains unverified. The overall report stays blocked. The distribution
-is an explicitly labeled compatibility milestone with `packageComplete: false`,
-at `dist/zstd-20261023-final/zstd-1.5.7-compatibility.zip`. Its index verifies 121
-artifact hashes. [The report](../../reports/zstd.json) retains
-the failure alongside the successful runtime checks.
+The Component and npm runtime checks pass, including frame exchange with native
+Zstandard. Native Rust consumer verification remains incomplete.
+
+- Native Rust consumer execution remains unverified after its Cargo build timed out.
+- Single standard frame, no trailing data, dictionary argument or streaming API.
+- 8 MiB input/output, 9 MiB frame and 64 MiB codec workspace limits. Compression levels -5..19.
+
+The WIT contract and wrapper sources in this directory define the exported API.
+
+## Build and verify
+
+Run from the repository root with the compiler packages provisioned:
 
 ```sh
 python3 build.py build zstd --out out/zstd-run
@@ -24,18 +24,11 @@ python3 build.py verify zstd --out out/zstd-run
 python3 build.py package zstd --out out/zstd-run --dist dist/zstd-run
 ```
 
-If the native consumer remains blocked after the Component and npm tests pass,
-preserve the working milestone and diagnostics with:
+See [compiler setup and offline builds](../../docs/recipes.md). Use a fresh
+output directory. Upstream archives and their digests are pinned in
+[source.json](source.json); license notices are retained in the distribution.
 
-```sh
-python3 build.py package-compatibility zstd --out out/zstd-run --dist dist/zstd-milestone
-```
-
-Source downloads are cached under `packages/zstd/.cache`; later builds accept
-`--offline`. Tool roots default to `../wisp-buildtools` and `../wisp`, with the
-same overrides as the shared runner. A native `zstd` command is required for
-independent interoperability testing. Native Cargo with cached dependencies
-builds the Rust consumer offline. The library's C sources use Wasm-hosted Clang.
+## API details
 
 The public API has two functions:
 

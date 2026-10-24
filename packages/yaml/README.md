@@ -1,11 +1,26 @@
-# YAML 2.8.1
+# yaml
 
-This package compiles the official eemeli/yaml v2.8.1 TypeScript release source with esbuild in Wasmtime, then compiles and links its QuickJS Component with the Wasmtime-hosted JavaScript adapter. It does not compile published JavaScript or run Node during application compilation. The source imports use the same process and Buffer substitutions as upstream config/rollup.browser-config.mjs; browser-target.patch records the exact source changes. Binary tags requiring atob/btoa are outside the JSON API scope.
+yaml 2.8.1, packaged from pinned upstream sources with the
+Wasm-hosted TypeScript toolchain. Caller-supplied YAML/JSON conversion and multi-document streams.
 
-`parse-yaml(text)` parses caller-supplied YAML into JSON. `parse-documents(text)` returns an array for YAML streams. `stringify-json(json)` serializes caller-supplied JSON into YAML. Each function returns a JSON envelope with `ok` and either `value` or `error`. Aliases allow up to 100 expansions. Upstream errors remain errors. JSON excludes custom tags, cyclic object graphs, and non-JSON JavaScript values. No filesystem, network, Node builtins, or async API is exposed.
+## Supported interface
 
-Build with `python3 packages/yaml/build.py --out out/round2/yaml`. Add `--offline` after the pinned archive is cached. The recipe takes the shared compiler memory lock for compiler and packaging processes. Source preparation is Python file I/O only. `component.wasm.build.json` records hashes of every parsed upstream TypeScript input and compiler stage. The adapter's prebuilt compiler/runtime bootstrap is documented in vise-buildtools/javascript/README.md. Runtime initialization is lazy and guarded, inherited from the existing markdown-it fix.
+The interface described here has passed its package runtime checks.
 
-Invoke with `wasmtime run --invoke 'parse-yaml("name: 世界")' out/round2/yaml/component.wasm`. The output directory also contains validated Wisp npm and Rust archives. Native Node is used only to consume the generated npm package after compilation. The consumer tests caller text, aliases, multi-document streams, malformed input, Unicode, and repeated calls in one instance.
+- JSON-compatible data subset, bounded alias expansion, no filesystem, network or async API.
 
-`notices/` retains upstream ISC and linked QuickJS, Rust, componentize-qjs, and adapter license notices. Their combined text is embedded in npm and Rust archives. No public publishing occurs.
+The WIT contract and wrapper sources in this directory define the exported API.
+
+## Build and verify
+
+Run from the repository root with the compiler packages provisioned:
+
+```sh
+python3 build.py build yaml --out out/yaml-run
+python3 build.py verify yaml --out out/yaml-run
+python3 build.py package yaml --out out/yaml-run --dist dist/yaml-run
+```
+
+See [compiler setup and offline builds](../../docs/recipes.md). Use a fresh
+output directory. Upstream archives and their digests are pinned in
+[source.json](source.json); license notices are retained in the distribution.

@@ -109,6 +109,41 @@ class Packages(unittest.TestCase):
                 self.assertIn('recipe/package_support.py', archive.namelist())
                 self.assertFalse(any('do-not-distribute' in name for name in archive.namelist()))
 
+    def test_distribution_excludes_diagnostics_but_keeps_sources_and_notices(self):
+        with tempfile.TemporaryDirectory(dir=TEST_TMP) as temporary:
+            root = Path(temporary)
+            directory, report, recipes = self.fixture(root)
+            for name in ['logs/compiler.log', 'evidence/attempt.json', 'compiler-receipt.json',
+                         'library/build/build.json', 'resources.json', 'sources/upstream.tar.gz', 'notices/LICENSE']:
+                path = directory / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b'private /home/example/build trace' if 'sources/' not in name and 'notices/' not in name else b'upstream')
+                report['artifacts'].append({'path': name, 'sha256': digest(path)})
+            report['commands'] = [{'argv': ['/home/example/compiler'], 'stderr': 'debug trace'}]
+            report['tests'][0]['observed'] = '/home/example/private/input'
+            original = json.dumps(report)
+            (directory / 'report.json').write_text(original)
+            private_recipe = recipes / 'demo/evidence/attempt.log'
+            private_recipe.parent.mkdir()
+            private_recipe.write_text('private debug trace')
+            result = build.bundle(directory, 'demo', root / 'dist', recipes=recipes)
+            with zipfile.ZipFile(result['path']) as archive:
+                names = archive.namelist()
+                self.assertNotIn('logs/compiler.log', names)
+                self.assertNotIn('evidence/attempt.json', names)
+                self.assertNotIn('compiler-receipt.json', names)
+                self.assertNotIn('library/build/build.json', names)
+                self.assertNotIn('resources.json', names)
+                self.assertNotIn('recipe/packages/demo/evidence/attempt.log', names)
+                self.assertIn('sources/upstream.tar.gz', names)
+                self.assertIn('notices/LICENSE', names)
+                public = json.loads(archive.read('report.json'))
+                self.assertNotIn('commands', public)
+                self.assertNotIn('observed', public['tests'][0])
+                self.assertNotIn('/home/example', archive.read('report.json').decode())
+            self.assertEqual((directory / 'report.json').read_text(), original)
+            self.assertTrue(verify_dist.check_archive(Path(result['path']))['packageComplete'])
+
     def test_existing_archive_returns_nonzero(self):
         with tempfile.TemporaryDirectory(dir=TEST_TMP) as temporary:
             root = Path(temporary)

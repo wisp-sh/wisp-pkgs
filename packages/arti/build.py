@@ -285,8 +285,7 @@ def main():
                 shutil.copyfile(source, destination)
                 report['artifacts'].append({'path': destination.name, 'sha256': digest(destination)})
         for relative in ['build.py', 'source.json', 'README.md', 'socks/Cargo.toml', 'socks/Cargo.lock', 'socks/src/main.rs',
-                         'client/Cargo.toml', 'client/Cargo.lock', 'client/src/main.rs', 'tests/test_runner.py', 'tests/test_recipe.py', 'tests/client_preflight.py', 'tests/repair_deftly.py',
-                         *[str(p.relative_to(HERE)) for p in sorted((HERE / 'evidence').glob('*')) if p.is_file()],
+                         'client/Cargo.toml', 'client/Cargo.lock', 'client/src/main.rs', 'tests/test_runner.py', 'tests/test_recipe.py', 'tests/client_preflight.py',
                          *[str(p.relative_to(HERE)) for p in sorted((HERE / 'patches').iterdir()) if p.is_file()],
                          *[notice['path'] for notice in LOCK.get('licenses', [])]]:
             source = HERE / relative

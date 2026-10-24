@@ -1,23 +1,31 @@
 # QR Code generator
 
-Nayuki QR-Code-generator v1.8.0, compiled from pinned C sources by the
-Wasmtime-hosted Clang compiler. The recipe creates a Component, npm archive,
-and Rust crate through Wisp. `source.json` records the archive and SHA-256.
-Complete upstream MIT notices and linked runtime notices accompany the outputs.
+QR Code generator 1.8.0, packaged from pinned upstream sources with the
+Wasm-hosted C toolchain. QR SVG Component and npm/Rust package recipe.
 
-The recipe is implemented. A successful build and admission have not yet been
-confirmed because the command host stalled. Check the actual `report.json`
-before treating any output as a verified package.
+## Supported interface
+
+A successful build and package admission have not yet been verified.
+
+- No successful build or admission recorded after command-host failures.
+
+The WIT contract and wrapper sources in this directory define the exported API.
+
+## Build and verify
+
+Run from the repository root with the compiler packages provisioned:
 
 ```sh
-python3 build.py build qrcodegen --out out/qr-run
-python3 build.py verify qrcodegen --out out/qr-run
-python3 build.py package qrcodegen --out out/qr-run --dist dist/qr-run
+python3 build.py build qrcodegen --out out/qrcodegen-run
+python3 build.py verify qrcodegen --out out/qrcodegen-run
+python3 build.py package qrcodegen --out out/qrcodegen-run --dist dist/qrcodegen-run
 ```
 
-The downloaded source is cached under `packages/qrcodegen/.cache`. A later
-build can use `--offline`. Set `WISP_BUILDTOOLS_ROOT` and `WISP_ROOT` to select
-other tool checkouts. The defaults are `../wisp-buildtools` and `../wisp`.
+See [compiler setup and offline builds](../../docs/recipes.md). Use a fresh
+output directory. Upstream archives and their digests are pinned in
+[source.json](source.json); license notices are retained in the distribution.
+
+## API details
 
 The API is `generate-svg(text, level, quiet-zone) -> result<string, string>`.
 ECC levels are `low`, `medium`, `quartile`, and `high`. The encoder chooses

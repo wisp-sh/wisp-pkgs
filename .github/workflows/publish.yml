@@ -1,4 +1,4 @@
-name: Publish pre-alpha CPDF command package
+name: Publish CPDF command package
 on:
   release:
     types: [published]
@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Build, verify and package CPDF with pinned Wasm compiler sources
-        uses: wisp-sh/wisp-buildtools/.github/actions/cpdf-build@f6c9a82b4377c71af30708814f5acd629c208fab
+        uses: wisp-sh/wisp-buildtools/.github/actions/cpdf-build@71ccf93573ed6170f065dff7cd9fe12dc880ec47
         with:
           package-directory: ${{ github.workspace }}/cpdf
           output-directory: ${{ runner.temp }}/wisp-command-downloads

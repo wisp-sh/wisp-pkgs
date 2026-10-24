@@ -1,11 +1,14 @@
 """Cargo cases exposed by the pinned Arti dependency graph."""
 import importlib.util
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
 
-root = Path(os.environ.get('WISP_BUILDTOOLS_ROOT', '/home/luap/vise-buildtools'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
+from package_support import checkout_root
+root = Path(os.environ.get('WISP_BUILDTOOLS_ROOT', checkout_root('wisp-buildtools','vise-buildtools')))
 spec = importlib.util.spec_from_file_location('wisp_rust_runner', root / 'rust/scripts/runner.py')
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)

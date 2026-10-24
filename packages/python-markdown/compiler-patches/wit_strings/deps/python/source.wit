@@ -1,2 +1,0 @@
-package wisp:python@0.1.0;
-interface source { get: func() -> string; }
