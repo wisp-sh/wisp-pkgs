@@ -1,0 +1,85 @@
+name: Build and publish one pre-alpha recipe
+on:
+  workflow_call:
+    inputs:
+      package:
+        type: string
+        required: true
+      toolchain:
+        type: string
+        required: true
+      experimental:
+        type: boolean
+        default: false
+      runner:
+        type: string
+        default: '["ubuntu-24.04"]'
+permissions: {}
+jobs:
+  build:
+    name: ${{ inputs.package }}${{ inputs.experimental && ' (experimental)' || '' }}
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    timeout-minutes: 360
+    continue-on-error: ${{ inputs.experimental && github.event_name != 'release' }}
+    permissions:
+      contents: read
+    outputs:
+      artifact_id: ${{ steps.artifacts.outputs.artifact-id }}
+      verified: ${{ steps.verified.outputs.complete }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - name: Prepare disk on disposable GitHub-hosted runners
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo rm -rf -- /usr/share/dotnet /usr/local/lib/android /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h .
+      - name: Build pinned Wisp CLI, worker and library generators
+        uses: wisp-sh/wisp/.github/actions/package-runtime@8065fa18d5a5d90a5fb1a4b98feba8b67997c2d7
+      - name: Provision pinned application compilers
+        uses: wisp-sh/wisp-buildtools/.github/actions/package-build@139a6cff72057e17344292fab9163a8760778f0a
+        with:
+          toolchain: ${{ inputs.toolchain }}
+          recipe-root: ${{ github.workspace }}
+      - name: Build, test and verify the complete distribution ZIP
+        id: verified
+        env:
+          PACKAGE_NAME: ${{ inputs.package }}
+        run: |
+          python3 ci/run.py build --package "$PACKAGE_NAME"
+          echo 'complete=true' >> "$GITHUB_OUTPUT"
+      - name: Retain only the verified distribution and hash manifest for upload
+        id: artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: package-${{ inputs.package }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .ci/publish/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Retain build reports and failure diagnostics
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: reports-${{ inputs.package }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            out/ci/**/*.json
+            out/ci/**/*.log
+            ${{ runner.temp }}/wisp-package-*.log
+          if-no-files-found: warn
+          retention-days: 14
+  upload:
+    if: github.event_name == 'release' && needs.build.outputs.verified == 'true' && needs.build.result == 'success'
+    needs: build
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: wisp-sh/wisp-server/.github/workflows/wisp-package-upload.yml@ff9b1e5295afc4d3aca35512b1236a7205a2611d
+    with:
+      artifact_id: ${{ needs.build.outputs.artifact_id }}

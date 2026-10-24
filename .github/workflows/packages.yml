@@ -1,0 +1,60 @@
+name: Build pre-alpha package recipes
+on:
+  push:
+    paths: ['packages/**', 'ci/**', 'build.py', 'package_support.py', 'verify_dist.py', 'patches/**', '.github/workflows/packages.yml', '.github/workflows/recipe.yml']
+  pull_request:
+    paths: ['packages/**', 'ci/**', 'build.py', 'package_support.py', 'verify_dist.py', 'patches/**', '.github/workflows/packages.yml', '.github/workflows/recipe.yml']
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Recipe name, or all
+        type: string
+        default: all
+      runner:
+        description: JSON runner labels for manual builds; releases use ubuntu-24.04
+        type: string
+        default: '["ubuntu-24.04"]'
+permissions: {}
+concurrency:
+  group: packages-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      has-packages: ${{ steps.select.outputs.has-packages }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - id: select
+        env:
+          SELECTED_PACKAGE: ${{ inputs.package || 'all' }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 ci/run.py select --package "$SELECTED_PACKAGE" --event "$GITHUB_EVENT_PATH" --base "$BASE_SHA"
+  recipes:
+    needs: select
+    if: needs.select.outputs.has-packages == 'true'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: ./.github/workflows/recipe.yml
+    with:
+      package: ${{ matrix.package }}
+      toolchain: ${{ matrix.toolchain }}
+      experimental: ${{ matrix.experimental }}
+      runner: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || vars.WISP_PACKAGE_RUNNER || '["ubuntu-24.04"]' }}

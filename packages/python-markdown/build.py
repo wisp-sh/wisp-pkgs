@@ -35,7 +35,8 @@ def main():
         baseenv=environment();tools=Path(baseenv['WISP_BUILDTOOLS_ROOT'])
         stdlib_inputs=prepare_stdlib(spec,args.offline,tools)
         # Native tools here are reusable runtime/bootstrap generation only.
-        baseenv.update({'WISP_WASM_TOOLS':str(tools/'wasm-tools/dist/wasm-tools.wasm'),'WISP_BOOTSTRAP_WASM_TOOLS':str(tools/'clang/.toolchains/wasm-tools-1.262.0-x86_64-linux/wasm-tools'),'WISP_WASM_OPT':str(tools/'clang/.toolchains/binaryen-version_133/bin/wasm-opt'),'WISP_WAC':str(Path(baseenv['WISP_ROOT'])/'.tools/build/wac'),'BINARYEN_CORES':'1','RAYON_NUM_THREADS':'1','TOKIO_WORKER_THREADS':'1'})
+        for key,value in {'WISP_WASM_TOOLS':str(tools/'wasm-tools/dist/wasm-tools.wasm'),'WISP_BOOTSTRAP_WASM_TOOLS':str(tools/'clang/.toolchains/wasm-tools-1.262.0-x86_64-linux/wasm-tools'),'WISP_WASM_OPT':str(tools/'clang/.toolchains/binaryen-version_133/bin/wasm-opt'),'WISP_WAC':str(Path(baseenv['WISP_ROOT'])/'.tools/build/wac')}.items():baseenv.setdefault(key,value)
+        baseenv.update({'BINARYEN_CORES':'1','RAYON_NUM_THREADS':'1','TOKIO_WORKER_THREADS':'1'})
         if not args.reuse_component:
             if not (tools/'python/dist/strings/manifest.json').exists():
                 shutil.copytree(ROOT/'.cache/round2/python-markdown/stdlib-current',tools/'python/.toolchains/stdlib-pure',dirs_exist_ok=True)

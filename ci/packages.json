@@ -1,0 +1,70 @@
+{
+  "as-bignum": {
+    "toolchain": "assemblyscript",
+    "experimental": false
+  },
+  "grain-toml": {
+    "toolchain": "grain",
+    "experimental": false
+  },
+  "markdown-it": {
+    "toolchain": "javascript",
+    "experimental": false
+  },
+  "yaml": {
+    "toolchain": "javascript",
+    "experimental": false
+  },
+  "gojq": {
+    "toolchain": "go",
+    "experimental": false
+  },
+  "pugixml": {
+    "toolchain": "clang",
+    "experimental": false
+  },
+  "sqlite": {
+    "toolchain": "clang",
+    "experimental": false
+  },
+  "python-markdown": {
+    "toolchain": "python",
+    "experimental": false
+  },
+  "jsoup": {
+    "toolchain": "java",
+    "experimental": false
+  },
+  "kotlinx-collections-immutable": {
+    "toolchain": "kotlin",
+    "experimental": false
+  },
+  "jsony": {
+    "toolchain": "nim",
+    "experimental": false
+  },
+  "zig-clap": {
+    "toolchain": "zig",
+    "experimental": false
+  },
+  "swift-collections": {
+    "toolchain": "swift",
+    "experimental": false
+  },
+  "ts-rust": {
+    "toolchain": "rust",
+    "experimental": false
+  },
+  "qrcodegen": {
+    "toolchain": "clang",
+    "experimental": true
+  },
+  "zstd": {
+    "toolchain": "clang",
+    "experimental": true
+  },
+  "arti": {
+    "toolchain": "rust",
+    "experimental": true
+  }
+}

@@ -1,8 +1,9 @@
-# Publish pre-alpha command packages through Wisp CI
+# Publish pre-alpha packages through Wisp CI
 
-The CPDF recipe builds a WASI command, not a component library with generated
-registry bindings. A published GitHub Release builds and verifies the command,
-then uploads its command and corresponding source archives to Wisp's downloads.
+A published `PACKAGE-vVERSION` GitHub Release builds and verifies the selected
+recipe, then uploads its distribution to Wisp's downloads. CPDF publishes its
+command and corresponding source archives. The 17 recipes under `packages/`
+use a ZIP with the built artifacts, report, notices and source recipe.
 The GitHub repositories remain private. The resulting downloadable archives are
 public and include CPDF/CamlPDF source and license notices.
 
@@ -10,16 +11,16 @@ Wisp is pre-alpha. Package formats and publication interfaces may change.
 
 ## Operator setup
 
-The committed workflow pins `wisp-sh/wisp-buildtools`' CPDF build action and
-`wisp-sh/wisp-server`'s reusable uploader by full commit. Enable organization-wide
-private Action access in both provider repositories. That permits GitHub to
-fetch the pinned action code without a cross-repository token in this repo.
+The workflows pin build actions in `wisp-sh/wisp` and `wisp-sh/wisp-buildtools`,
+and the reusable uploader in `wisp-sh/wisp-server`, by full commit. Enable
+organization-wide private Action access in all three provider repositories.
+That permits GitHub to fetch the pinned action code without a cross-repository token in this repo.
 
 Use these non-secret publication settings on the Wisp web service:
 
 ```sh
 WISP_PACKAGE_REPOSITORY_ID=1432367658
-WISP_PACKAGE_WORKFLOW_SHA=91067a9b8798e290a1b971f6116b1c92edb6ba62
+WISP_PACKAGE_WORKFLOW_SHA=ff9b1e5295afc4d3aca35512b1236a7205a2611d
 ```
 
 Also configure:
@@ -28,7 +29,7 @@ Also configure:
 - `WISP_PACKAGE_REPOSITORY_ID`, the immutable numeric ID returned by
   `gh api repos/wisp-sh/wisp-pkgs --jq .id`.
 - `WISP_PACKAGE_WORKFLOW_SHA`, the full server commit pinned after `@` in
-  `.github/workflows/publish.yml`.
+  both `.github/workflows/publish.yml` and `recipe.yml`.
 
 This route needs no GitHub App installation, user session, administrator token,
 registry credentials or build-runtime catalog. It verifies GitHub's signed OIDC
@@ -77,12 +78,72 @@ Set `WISP_WORKER` to a matching current Wisp worker, or configure the
 exception-capable Wasmtime host described in [CPDF's README](../cpdf/README.md).
 No local verification step publishes to the server.
 
-## Recovered library recipes
+## Recovered package CI
 
-The recipes under `packages/` are included with their source pins, notices,
-patches, local packaging runner and historical reports. See [package support](recovered-packages.md).
-The CPDF workflow does not publish these ZIP bundles, generated Component
-libraries, npm/Rust packages or the ts-rust core Wasm package. The command upload
-endpoint accepts corresponding source and WASI command archives, so these
-library formats need a separate workflow and compatible server admission path.
-No release tag for a recovered recipe currently triggers a server upload.
+[packages.yml](../.github/workflows/packages.yml) selects affected recipes for
+pushes and pull requests. Changes to the shared runner, compiler catalog or
+workflow select all 17. [recipe.yml](../.github/workflows/recipe.yml) runs one
+recipe with no OIDC permission or publishing secrets in the build job.
+
+The pinned Wisp action builds the CLI and matching worker and installs locked
+Node/JCO generators. The buildtools action computes compiler dependencies,
+installs checksum-pinned prerequisites and builds the compiler packages. Swift
+also prepares its streamed compiler shards. Each application recipe executes
+its runtime checks through the configured Wasm compiler and hosts. Compiler
+bootstrap and native consumer tests remain separate from application compilation.
+
+The CI preparer requires a passing fresh report, checks its name/version and
+every artifact hash, packages the ZIP, then checks CRCs, embedded report status,
+artifact hashes/sizes and completion metadata. It rejects blocked results,
+changed artifacts, version mismatches and files larger than 256 MiB. Build
+reports and failure diagnostics are retained independently of publishable files.
+Arti, Zstandard and qrcodegen are experimental during push/PR/manual builds.
+A release build fails if any required step fails, including experimental recipes.
+No compatibility or blocked-attempt bundle is uploaded as a release package.
+
+Run a build without publishing from the Actions page, or with:
+
+```sh
+gh workflow run packages.yml --repo wisp-sh/wisp-pkgs -f package=sqlite
+gh workflow run packages.yml --repo wisp-sh/wisp-pkgs -f package=all
+```
+
+Cold compiler builds can take hours and need substantial disk and memory. Manual
+builds accept a `runner` JSON array for larger runners, for example the labels of
+an organization-managed build machine. Set the non-secret repository variable
+`WISP_PACKAGE_RUNNER` to a JSON label array to choose a larger build runner for
+pushes and releases too. The separate upload job always uses a GitHub-hosted
+runner. The default `ubuntu-24.04` job frees unused SDK disk space before building;
+it has a six-hour timeout. CI does not claim every cold build fits that runner.
+
+Publish a release using the exact version in `packages/NAME/source.json`:
+
+- `sqlite-v3.54.0`
+- `pugixml-v1.16`
+- `grain-toml-v06e991c9378d05b6c9f461a5f41eb73dfba19d5c`
+- `ts-rust-v0.7.0`
+
+Only the matching recipe runs for a release. The upload job receives the exact
+immutable artifact ID from that build and executes the server's pinned uploader
+on a fresh runner. Its input directory contains exactly
+`NAME-VERSION.package.zip` and `package-downloads.json`. The uploader hashes inert
+bytes, validates names/sizes and checks the release tag before requesting OIDC.
+The server verifies the repository ID/name, approved workflow SHA, release tag,
+stored length and SHA-256, then registers an immutable download. It never
+extracts or executes the ZIP. The private source repositories stay private;
+the uploaded bundle becomes a public download.
+
+These are downloadable package bundles. Publishing them does not submit their
+nested npm/Rust archives to external registries or change the support status
+recorded by the build. A ts-rust ZIP retains its core Wasm host requirements.
+No upload occurs for a push, pull request or workflow dispatch.
+
+Local preparation after a successful build:
+
+```sh
+python3 ci/run.py prepare --package sqlite --out out/run-01 --upload /tmp/sqlite-upload
+```
+
+Deploy the updated server code and set `WISP_PACKAGE_WORKFLOW_SHA` to the exact
+commit above before publishing ZIP releases. The same updated uploader continues
+to accept CPDF's existing command/source pair.

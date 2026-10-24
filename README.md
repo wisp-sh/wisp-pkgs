@@ -33,10 +33,11 @@ passing results.
 ## CI publication
 
 Pushes and pull requests check both CPDF and the recovered recipes without
-publication credentials. The existing [CI publication workflow](docs/publishing.md)
-builds and uploads CPDF command/source archives to Wisp server on a `cpdf-vVERSION`
-release. Recovered Component libraries and core Wasm packages require their own
-publication integration before a release can upload them to the server.
+publication credentials. The [CI publication workflows](docs/publishing.md)
+build and upload verified packages to Wisp server on matching `PACKAGE-vVERSION` releases. CPDF retains its
+command/source archives; recovered recipes publish verified ZIP bundles with
+their components, generated packages, reports and notices. Pushes and PRs build
+affected recipes. Manual dispatch can build one recipe or all 17.
 
 The [language support matrix](https://github.com/wisp-sh/wisp-buildtools/blob/main/docs/language-support.md)
 describes compiler support. Per-package restrictions are documented here.

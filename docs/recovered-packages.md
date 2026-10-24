@@ -220,12 +220,19 @@ packages. Wisp-named sibling checkouts are preferred; existing `vise` and
 `WISP_BUILDTOOLS_ROOT` settings override discovery. Compiler artifacts still
 retain some historical directory names and patch filenames.
 
-Push/PR CI runs syntax checks and the packaging integrity tests. It does not
-rebuild all application toolchains or repeat the historical runtime checks.
-The [release workflow](publishing.md) uploads CPDF command packages only.
-These recovered ZIP bundles and Component/npm/Rust packages do not match that
-command-download protocol. Their saved results record `registryPublished: false`.
-They must not be presented as published server packages.
+Push/PR CI runs syntax checks and packaging tests, then builds affected recipes
+with provisioned pinned compilers. Shared runner changes select all 17 recipes.
+Manual dispatch can select one recipe or all, and can use a larger runner for
+heavy compiler builds. CI retains build reports and failure logs. Arti,
+Zstandard and qrcodegen are experimental jobs; they must pass before publishing.
+
+Matching `PACKAGE-vVERSION` GitHub Releases build and publish verified complete
+ZIPs through the server's OIDC downloads route. CPDF keeps its separate
+command/source archive workflow. ZIPs retain the supported interface and
+limitations from their build report. Publishing a ZIP makes it a server download;
+it does not publish the nested archives to external npm or Cargo registries.
+The historical results here remain unchanged and record `registryPublished: false`.
+See [CI publication](publishing.md) for setup and release tags.
 
 The [combined QR/compression example](../examples/showcase/README.md) is also
 included, with its unverified status retained. [Arti blockers](../blockers.md)
