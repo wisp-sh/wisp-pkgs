@@ -3,7 +3,9 @@ from pathlib import Path
 import os, sys
 
 def install(out: Path, env: dict):
-    tools={'cargo':Path.home()/'.cargo/bin/cargo','rustc':Path.home()/'.cargo/bin/rustc','npm':Path('/usr/bin/npm').resolve()}
+    # Use npm shipped beside the pinned Node, independent of the host layout.
+    npm = (Path(env['WISP_NODE']).resolve().parent / 'npm').resolve(strict=True)
+    tools={'cargo':Path.home()/'.cargo/bin/cargo','rustc':Path.home()/'.cargo/bin/rustc','npm':npm}
     guard=out/'native-guards';attempts=guard/'attempts.log';archive_log=out/'native-packaging.log'
     for name,path in tools.items():
         prefix=f'#!{sys.executable}\nfrom pathlib import Path\nimport os,sys\na=sys.argv[1:]\n'
