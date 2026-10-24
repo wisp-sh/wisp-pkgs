@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "version": "2.9.2",
+  "sources": {
+    "cpdf-source": {
+      "repository": "https://github.com/johnwhitington/cpdf-source",
+      "revision": "8d7806a109660b989c26cac336edce5a936d4d12",
+      "tag": "v2.9.2",
+      "url": "https://codeload.github.com/johnwhitington/cpdf-source/tar.gz/8d7806a109660b989c26cac336edce5a936d4d12",
+      "sha256": "39d3c1f0f9cb4b7532c981177a00e9d3f1eba377a57db621ffffd98fc2902654"
+    },
+    "camlpdf": {
+      "repository": "https://github.com/johnwhitington/camlpdf",
+      "revision": "782a4c0570bb68409a333b5dd3350a57e0d137bc",
+      "tag": "v2.9.2",
+      "url": "https://codeload.github.com/johnwhitington/camlpdf/tar.gz/782a4c0570bb68409a333b5dd3350a57e0d137bc",
+      "sha256": "1151ec1950adee7529c97017846fa560493167e9a1a2ade405e0c2701b361607"
+    }
+  },
+  "commandAdapter": {
+    "version": "49.0.4",
+    "url": "https://github.com/bytecodealliance/wasmtime/releases/download/v49.0.4/wasi_snapshot_preview1.command.wasm",
+    "sha256": "9d0499d48b19675bcd85e693e44157f406059fe69676ecca13d28ab89df65df8"
+  }
+}

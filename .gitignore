@@ -1,0 +1,8 @@
+**/upstream/
+**/build/
+**/dist/
+**/.downloads/
+**/__pycache__/
+.env*
+!.env.example
+*.py[cod]
