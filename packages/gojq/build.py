@@ -2,6 +2,7 @@
 """Build pinned upstream gojq with the Wasmtime-hosted Go compiler and linker."""
 from __future__ import annotations
 import argparse
+from functools import partial
 import hashlib
 import json
 import os
@@ -36,6 +37,25 @@ def tool(variable, *candidates):
     raise RuntimeError(f'{variable}: missing tool; checked {candidates}')
 
 
+def run_command(name, command, *, out, report, input=None, expected=0, environment=None):
+    command = list(map(str, command))
+    log = out / 'logs' / f'{name}.log'
+    record = {'name': name, 'argv': command}
+    report['commands'].append(record)
+    command_started = time.monotonic()
+    result = subprocess.run(command, input=input, text=True, capture_output=True,
+                            env=environment, timeout=600)
+    record.update(exitCode=result.returncode, seconds=round(time.monotonic() - command_started, 3))
+    log.write_text('$ ' + ' '.join(command) + '\n' + result.stdout + result.stderr)
+    report['logs'].append(str(log.relative_to(out)))
+    if result.returncode != expected:
+        # CI retains its console log even when distribution packaging cannot run.
+        # Keep the full output locally and bound the diagnostic printed by main.
+        output = (result.stdout + result.stderr)[-8000:]
+        raise RuntimeError(f'{name} exited {result.returncode}; see {log}\n{output}')
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, required=True)
@@ -55,20 +75,7 @@ def main():
     started = time.monotonic()
     (out / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
 
-    def run(name, command, *, input=None, expected=0, environment=None):
-        command = list(map(str, command))
-        log = logs / f'{name}.log'
-        record = {'name': name, 'argv': command}
-        report['commands'].append(record)
-        command_started = time.monotonic()
-        result = subprocess.run(command, input=input, text=True, capture_output=True,
-                                env=environment, timeout=600)
-        record.update(exitCode=result.returncode, seconds=round(time.monotonic() - command_started, 3))
-        log.write_text('$ ' + ' '.join(command) + '\n' + result.stdout + result.stderr)
-        report['logs'].append(str(log.relative_to(out)))
-        if result.returncode != expected:
-            raise RuntimeError(f'{name} exited {result.returncode}; see {log}')
-        return result
+    run = partial(run_command, out=out, report=report)
 
     def artifact(path):
         report['artifacts'].append({'path': str(path.relative_to(out)), 'sha256': digest(path)})
