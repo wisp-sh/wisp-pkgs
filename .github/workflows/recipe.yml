@@ -40,9 +40,9 @@ jobs:
           sudo rm -rf -- /usr/share/dotnet /usr/local/lib/android /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           df -h .
       - name: Build pinned Wisp CLI, worker and library generators
-        uses: wisp-sh/wisp/.github/actions/package-runtime@1a4bf0b62c4f9751c3d699e6ab095dd2a413cbe3
+        uses: wisp-sh/wisp/.github/actions/package-runtime@acbe02bf3ddd3a05b9de279f14ff4f033448ede8
       - name: Provision pinned application compilers
-        uses: wisp-sh/wisp-buildtools/.github/actions/package-build@f8ecdf9fa473f938fef201fd5c2c7a61428e4194
+        uses: wisp-sh/wisp-buildtools/.github/actions/package-build@7894482c75c7c7532a78f9e5796cfe2a8000de93
         with:
           toolchain: ${{ inputs.toolchain }}
           recipe-root: ${{ github.workspace }}
