@@ -1,0 +1,16 @@
+package wisp:kotlinx-collections-immutable@0.3.8;
+world library {
+  export reset: func() -> s32;
+  export listnew: func() -> s32;
+  export listadd: func(handle: s32, value: s32) -> s32;
+  export listset: func(handle: s32, index: s32, value: s32) -> s32;
+  export listget: func(handle: s32, index: s32) -> s32;
+  export listsize: func(handle: s32) -> s32;
+  export mapnew: func() -> s32;
+  export mapput: func(handle: s32, key: s32, value: s32) -> s32;
+  export mapremove: func(handle: s32, key: s32) -> s32;
+  export mapget: func(handle: s32, key: s32) -> s32;
+  export maphas: func(handle: s32, key: s32) -> s32;
+  export mapsize: func(handle: s32) -> s32;
+  export selftest: func() -> s32;
+}

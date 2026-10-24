@@ -1,0 +1,12 @@
+package wisp:zstd@1.5.7;
+
+world zstd {
+  /// Compress at most 8 MiB into one standard Zstandard frame.
+  /// Levels -5 through 19 are accepted, with 0 selecting upstream's default 3.
+  /// Codec workspace is limited to 64 MiB; exhaustion returns an error.
+  export compress: func(data: list<u8>, level: s32) -> result<list<u8>, string>;
+  /// Decode exactly one standard frame, with no trailing bytes or concatenation.
+  /// Input is at most 9 MiB. max-output must be at most 8 MiB, including 0.
+  /// Unknown content sizes are supported within max-output. No dictionary argument.
+  export decompress: func(data: list<u8>, max-output: u32) -> result<list<u8>, string>;
+}

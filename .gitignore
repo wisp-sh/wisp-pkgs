@@ -6,3 +6,12 @@
 .env*
 !.env.example
 *.py[cod]
+
+# Recovered recipe outputs and downloaded sources
+.cache/
+**/.cache/
+**/cache/
+out/
+**/out/
+node_modules/
+**/node_modules/

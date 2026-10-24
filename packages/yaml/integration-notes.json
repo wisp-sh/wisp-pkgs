@@ -1,0 +1,16 @@
+{
+  "name": "yaml",
+  "runner": "packages/yaml/build.py",
+  "out": "out/round2/yaml",
+  "publicApi": "caller-supplied YAML and JSON strings; parse, stringify, multi-document; JSON success/error envelope",
+  "compilerChanges": [
+    "javascript/compile.py, typescript.py, toolchain.py now use -O opt-level=0 and parallel-compilation=n"
+  ],
+  "sourceAdaptation": "Upstream config/rollup.browser-config.mjs substitutes node:process and node:buffer; recipe applies equivalent local source import patch and includes shims in compiler receipt",
+  "sharedFilesModified": [],
+  "status": "passed",
+  "componentSha256": "da38ff3eb0d2cac6a8665c9c4a29821577514e550e391dab29f2355d76ca51af",
+  "runtimeCases": 7,
+  "repeatedNodeCalls": 100,
+  "archiveNoticeChecks": true
+}

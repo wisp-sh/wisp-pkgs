@@ -1,0 +1,42 @@
+{
+  "package": "kotlinx-collections-immutable",
+  "output": "out/round2/kotlinx-collections-immutable",
+  "rootRunnerName": "kotlinx-collections-immutable",
+  "sharedFilesChanged": [],
+  "build": "python3 packages/kotlinx-collections-immutable/build.py --out out/round2/kotlinx-collections-immutable --offline",
+  "bindingScope": "caller-supplied signed integers, persistent list/map snapshot handles",
+  "notes": [
+    "Parent owns root integration and ZIP assembly. Recipes keep downloads and source work under .cache/round2/kotlinx-collections-immutable.",
+    "All guest compiler invocations take .cache/compiler-memory.lock. Existing drivers do not acquire it internally.",
+    "Recipe-local support.py is intentionally duplicated so each package owns its recipe."
+  ],
+  "compilerChanges": [
+    "/home/luap/vise-buildtools/jvm/runner.py",
+    "/home/luap/vise-buildtools/teavm/compile.py",
+    "/home/luap/vise-buildtools/teavm/resources.py",
+    "/home/luap/vise-buildtools/teavm/c_backend.py",
+    "/home/luap/vise-buildtools/teavm/llvm-compatibility.json",
+    "/home/luap/vise-buildtools/teavm/codegen_cache.py",
+    "/home/luap/vise-buildtools/kotlin/compile.py",
+    "/home/luap/vise-buildtools/jvm/heap.py"
+  ],
+  "statusFile": "out/round2/kotlinx-collections-immutable/report.json",
+  "requestedParentChange": {
+    "file": "/home/luap/vise/crates/wisp/src/library.rs",
+    "function": "transpile",
+    "change": "Pass --bindgen-enable-wasm-exnref to each JCO transpile invocation, including regeneration used by library validate. Installed JCO 1.33.0 already exposes this option.",
+    "reason": "TeaVM C exception support uses Wasm EH; frozen Wisp pack currently fails: exceptions proposal not enabled.",
+    "constraint": "This compiler-owned child did not edit Wisp source outside its assigned directories.",
+    "retry": "After a reviewed Wisp CLI rebuild, set WISP_CLI to that executable; recipe freezes it before pack/validate.",
+    "optional": true,
+    "resolvedForTheseRecipes": "Package-local JCO argument adapter has passed both pack and library validation."
+  },
+  "implementedChildAdapter": {
+    "path": "packages/kotlinx-collections-immutable/jco-exnref.mjs",
+    "behavior": "Adds the documented --bindgen-enable-wasm-exnref argument only when Node invokes the authenticated JCO transpile CLI. Pack and validation receive the same NODE_OPTIONS preloader. No Wisp/JCO source file was changed.",
+    "parentChangeOptionalIfAdapterValidates": true
+  },
+  "currentStatus": "passed",
+  "zipIntegration": "Parent owns final ZIP integration; child did not edit root build.py, package_support.py, tests, results or README.",
+  "runtimeTests": "Generated Node and actual Component APIs use caller-supplied signed integers, list/map mutations, preserved snapshots and builders."
+}

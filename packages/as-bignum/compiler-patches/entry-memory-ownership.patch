@@ -1,0 +1,13 @@
+--- entry.ts.initial
++++ entry.ts
+@@ -25,7 +25,9 @@
+ }
+ export function parse(ptr: usize, len: usize): usize {
+   let text=String.UTF8.decodeUnsafe(ptr,len);
+-  return result(u128.fromString(text));
++  let value=u128.fromString(text);
++  if(ptr) heap.free(ptr);
++  return result(value);
+ }
+ 
+ export function decimal(lo: u64, hi: u64): usize {

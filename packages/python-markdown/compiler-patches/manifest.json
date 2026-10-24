@@ -1,0 +1,30 @@
+{
+  "kind": "additive string/package adapter; original integer adapter unchanged",
+  "files": [
+    {
+      "path": "bootstrap_strings.py",
+      "sha256": "15ce3f8db74c1f5ff8880ec4bf1d682093a142d686e31016e361dc5116811d14",
+      "bytes": 5803
+    },
+    {
+      "path": "compile_strings.py",
+      "sha256": "60bcba317a965c024be82de2adb5d3170862be6c8a36891412627b3f00bbfa71",
+      "bytes": 5399
+    },
+    {
+      "path": "runtime_strings/app.py",
+      "sha256": "b989bbef7960269678ab0940ddf348e80990b2dcc874ec3a2a719ffb070ffdb9",
+      "bytes": 1457
+    },
+    {
+      "path": "wit_strings/runtime.wit",
+      "sha256": "1b010a1e4ace82869c3342dbaabe651aee211a7bf6adf927fdeb306404deeb99",
+      "bytes": 301
+    },
+    {
+      "path": "wit_strings/deps/python/source.wit",
+      "sha256": "96cff23e4a5d6197b2a5db61a0d3b117db04f4a98e864b46b9751a4633a7b4eb",
+      "bytes": 71
+    }
+  ]
+}

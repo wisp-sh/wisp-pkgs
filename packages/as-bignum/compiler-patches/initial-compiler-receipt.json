@@ -1,0 +1,456 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "name": "as-bignum",
+    "version": "0.3.1",
+    "url": "https://registry.npmjs.org/as-bignum/-/as-bignum-0.3.1.tgz",
+    "sha256": "32d64a8b7feff1cbc7b84cff5aa15a9994aaa1e9228a22f798a067d5e6d24c34"
+  },
+  "inputs": [
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/entry.ts",
+      "sha256": "749960d3f26077a4d336b3f68a6aac877d0cb93e8072ee18f0fac03b7f475308"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/__tests__/as-pect.d.ts",
+      "sha256": "ad2fad25cc3b8292cdee83a198be4c4703b018260e1c8b98385427e0fb4cb7e9"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/__tests__/i128.spec.ts",
+      "sha256": "1c5cdeec24da5b19803a2f3027907e8372def3add3023439957506c6d10e729a"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/__tests__/safe_u128.spec.ts",
+      "sha256": "7c175a106eb1d74b64f3a5334dc7b3d372ab00195be16636f1f293a0f3ce838b"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/__tests__/safe_u256.spec.ts",
+      "sha256": "3114c98181299284765923d37f5c77a7a72bbf22ef93be2cd7695261a74d0d98"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/__tests__/u128.spec.ts",
+      "sha256": "ed544a4d0a88ab7057f392771f92c0ebb4640dd6c644bc6941c402d44a59ca21"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/__tests__/u256.spec.ts",
+      "sha256": "c56005662b1057000a699fd1985ae386e009b19c7f84d1ca21e7b6ba3b515eed"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/__tests__/utils.ts",
+      "sha256": "398578700c64a5fb257008b90ecfe3e9996485b2f783f3da31614c554bb597f1"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/fixed/fp128.ts",
+      "sha256": "df3764bfaa829c26d1a454c5270d8b4864af8eb910f8495b3249fc52926e2064"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/fixed/fp256.ts",
+      "sha256": "4af7cbf5d71df9ea7d23745e325ba67cecf28227b15d9e378bb487b04c5fdb9f"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/fixed/index.ts",
+      "sha256": "544b258f6852c7502399e98501ad81b72fccfda987fb29fb328bd91830c11e23"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/fixed/safe/fp128.ts",
+      "sha256": "1c49ce352a89c83759b59198fd914ddc0a6f6169fb7179c4041473788972765e"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/fixed/safe/fp256.ts",
+      "sha256": "1c49ce352a89c83759b59198fd914ddc0a6f6169fb7179c4041473788972765e"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/fixed/types.ts",
+      "sha256": "313d40df2b2081f3682ed2dcd94239d535689e656625756a9bbe07c60e5b010e"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/globals.ts",
+      "sha256": "eae24855b8f368c1f097c16b812ea9616762c7d8bd842b1596cd42b3189142f5"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/index.ts",
+      "sha256": "e48f1cef9c9049ec29a30f5414874b7a9b4bab7b5a79d6e54b69dc1bde5d1de2"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/integer/i128.ts",
+      "sha256": "2fa4993918cda5b78bfabccef7404f71893d7c7e8e36633447b78948b95c4dbf"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/integer/i256.ts",
+      "sha256": "877a7278201b15561ef6a88afc6b4d37c0b67f1b91f36d9159ac69fb33d29d17"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/integer/index.ts",
+      "sha256": "6a656257d5c323d17dfc40464441871ddba96017639c947e2960d46568fac8fa"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/integer/safe/i128.ts",
+      "sha256": "70d8e828befbf4955b9c47ba8bbc87dfff70b73d19064b50a2dee28b91fdf3dd"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/integer/safe/i256.ts",
+      "sha256": "53b491fc831f3b0b7326502cddbbb8fb48f443f17493bfee7c5b4a2c93027a0c"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/integer/safe/i64.ts",
+      "sha256": "d86a603e47ff3551a7bc3efc1c88f9d93054ba56d714e5c95dab9d54d0a10161"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/integer/safe/index.ts",
+      "sha256": "18c441b67976a0b5ec139c9be1ac6734e33ebe90ff9812c27de32017a1175609"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/integer/safe/u128.ts",
+      "sha256": "3d5008afb728c54f112a9921c4fe7e585631fda3d2c04fee53b609784cda3a4f"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/integer/safe/u256.ts",
+      "sha256": "cc2bd80a5f99c2ed4e55fe8a23784919cbf1338b9a792e47841872a2ad19e770"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/integer/safe/u64.ts",
+      "sha256": "d86a603e47ff3551a7bc3efc1c88f9d93054ba56d714e5c95dab9d54d0a10161"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/integer/u128.ts",
+      "sha256": "640d70b90b5f1201987646298f912d9ba5a7f502ff60b6f5250a18292b17edf8"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/integer/u256.ts",
+      "sha256": "90a1f16571accfea24cb190cd70f98f69d0bcf0c60a3fd8949eb3acbe89da458"
+    },
+    {
+      "path": "/home/luap/.t3/projects/wisp-pkgs/.cache/round2/as-bignum/work/upstream/assembly/utils.ts",
+      "sha256": "1e9f75b6edde897cc18332dbe1bd3e18f30de1374cdf07593b78195dc247e375"
+    }
+  ],
+  "compilerManifestSha256": "9239e61bd5d2451b16a3608e8aaa22df625bd5c45f5f38d46762b3a27209486b",
+  "compilerManifest": {
+    "assemblyscript": "0.28.20",
+    "binaryen": "131.0.0-nightly.20260721",
+    "host": "Vise with Python 3.10+ and its Wasmtime Python API",
+    "compiler_execution": "AssemblyScript compiler and Binaryen backend both execute as Wasm in Wasmtime",
+    "source": {
+      "url": "https://codeload.github.com/AssemblyScript/assemblyscript/tar.gz/refs/tags/v0.28.20",
+      "sha256": "b019ab552cbecc84db4e25352b471f14aac2a7ea4d2ca573470132ed8e59332f"
+    },
+    "npm_integrity": "package-lock.json",
+    "artifacts": {
+      "assemblyscript.wasm": {
+        "bytes": 999798,
+        "sha256": "3692f4a2cc8c7351f6eca91f6389fec11fb589b4737e4d7e02f9be9cc8124369"
+      },
+      "binaryen-aliases.json": {
+        "bytes": 52875,
+        "sha256": "0b0f5be8156f378bf3f93cdff0062b7a887590ffaa8d0037d8637d5b9f954118"
+      },
+      "binaryen.wasm": {
+        "bytes": 8907127,
+        "sha256": "265109799c6a9c7f27b961b213d6aef300550be8e8210c29a5709b4fd9b11605"
+      },
+      "licenses/assemblyscript-LICENSE": {
+        "bytes": 11357,
+        "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+      },
+      "licenses/assemblyscript-NOTICE": {
+        "bytes": 3480,
+        "sha256": "03558ea0ee94e22f63393d0ed42792afd00ab8b39dac965f2da2726003f8c846"
+      },
+      "licenses/binaryen-LICENSE": {
+        "bytes": 11356,
+        "sha256": "c5accbbd8546e94c34aed24afe689a617627d18eed5a6c48277e48db57c23851"
+      },
+      "std/array.ts": {
+        "bytes": 18777,
+        "sha256": "b219355bec6fc830bf9b41662986aa81e657a701f71ea472749746779ee951cc"
+      },
+      "std/arraybuffer.ts": {
+        "bytes": 2734,
+        "sha256": "d568975080fec24da88c60fc41b7f590b24ed2243f853acf0662e5488e8fb5cb"
+      },
+      "std/atomics.ts": {
+        "bytes": 4714,
+        "sha256": "8cd3c70c193e098dc9ae6d4b3fa4a270d0d842a2ec924883623123fdb091bf76"
+      },
+      "std/bindings/asyncify.ts": {
+        "bytes": 626,
+        "sha256": "a22c2acd2ad46256341899ef2e9fcf784fe27b6a106903390335ee037234a1e4"
+      },
+      "std/bindings/dom.ts": {
+        "bytes": 12147,
+        "sha256": "859a7c34a85b3a6282f66dba007e7d439ce308a5d25c3a95dfcb9b0df37462b9"
+      },
+      "std/bindings/node.ts": {
+        "bytes": 179,
+        "sha256": "5d0f44c0614f15c821550732850f88abdcb35cea82ee7916ecd3713bf6a586bf"
+      },
+      "std/builtins.ts": {
+        "bytes": 66814,
+        "sha256": "ab65f974762f6f2411431f563ec40b0372c04e60b5b639942920e71eded57871"
+      },
+      "std/compat.ts": {
+        "bytes": 82,
+        "sha256": "f42a4aa925060da439376b006ae7b7a1d5017f90a2511c949b474d55c7c47f1c"
+      },
+      "std/console.ts": {
+        "bytes": 907,
+        "sha256": "edab4486635b8d4089befde81efabc2fadf9532b878ff26c7da19bdfefbdc839"
+      },
+      "std/crypto.ts": {
+        "bytes": 196,
+        "sha256": "9e382d37e90cd563d06cac29a40bff25131326da49e05f44c8c6cf5e64c2ebd8"
+      },
+      "std/dataview.ts": {
+        "bytes": 6969,
+        "sha256": "49b7711e2cb420f1f6998f85d4afb979945e6341ef8131d175a93d85fbdc3385"
+      },
+      "std/date.ts": {
+        "bytes": 11407,
+        "sha256": "a259197bd7db1a856dec11f6835fdf2e200cb968b0153256760f03d64dc1b306"
+      },
+      "std/diagnostics.ts": {
+        "bytes": 270,
+        "sha256": "265cf44ae465f3fca43fa77299fe1508c6fcafcaff75c0fe7561b9b95afb24a6"
+      },
+      "std/error.ts": {
+        "bytes": 812,
+        "sha256": "3b9b266ecc9e2d728279cd2457f206404bf7f1d88db87a54b6ed5526fc18d986"
+      },
+      "std/function.ts": {
+        "bytes": 837,
+        "sha256": "0baf4b0884478d982d85b3ca6d388e84be7cb2e76ac762c5479c729a626eef8c"
+      },
+      "std/index.d.ts": {
+        "bytes": 155035,
+        "sha256": "72233c0621edd1144e5912d6ee04d31cb164a76f4473b5474064b44d0f94c06d"
+      },
+      "std/iterator.ts": {
+        "bytes": 1536,
+        "sha256": "5e1af42a340f8e0a76906911f564f2b0d193d7e780f3cbb6ceb42e70f54a30b1"
+      },
+      "std/map.ts": {
+        "bytes": 8393,
+        "sha256": "a4c9b2bea009a72c4e488de2538935829b15687a1f0addf35fe514dfe9bd4c4b"
+      },
+      "std/math.ts": {
+        "bytes": 105850,
+        "sha256": "ac6543532b3c97bc9cd36d118eb964c79919d31cdcaea6c4aedece59c673584c"
+      },
+      "std/memory.ts": {
+        "bytes": 3539,
+        "sha256": "282c33255ef815c66185532ebd4dcb43fcae557e653e07d98457a5ebe038c130"
+      },
+      "std/number.ts": {
+        "bytes": 8323,
+        "sha256": "46abbaf3f622f3b312b260b2aaa8050655b8060c64e238ddf3234daa009ef52e"
+      },
+      "std/object.ts": {
+        "bytes": 1262,
+        "sha256": "75b425ad2bdc558b93c647b4827a6b4d5d1393f0be6ddcea2a6dfbf503134f96"
+      },
+      "std/performance.ts": {
+        "bytes": 176,
+        "sha256": "58111cfdb96ff00caf12ec964835c4b390a5bc70c5d59ad7cb518310f8c6fbe8"
+      },
+      "std/polyfills.ts": {
+        "bytes": 693,
+        "sha256": "a4ccc47cc63bd2a10492694b8b2d8ad80de7522d7c1e905f8896016a8fac6b98"
+      },
+      "std/process.ts": {
+        "bytes": 1072,
+        "sha256": "5f2909c2afb276b4dd4dab7216ff62b8658a05a403ce35c13b05288054c5926b"
+      },
+      "std/reference.ts": {
+        "bytes": 1073,
+        "sha256": "46ad8c4b95108f79489ef3c701986b7b0e2f9915c4110fa94a2129ffa791a70a"
+      },
+      "std/regexp.ts": {
+        "bytes": 380,
+        "sha256": "256f45db7d0324f08a1c94b4ee5e94afd9737a63912d89cf1348bb5d1c090522"
+      },
+      "std/rt/README.md": {
+        "bytes": 5160,
+        "sha256": "0733b26005e00091ce07d0ef5289c69d70aaad0a70738850c570c6d3e73404c7"
+      },
+      "std/rt/common.ts": {
+        "bytes": 4437,
+        "sha256": "8864fd8a1dcf43b0aa8f01030cf37f21760a52ee69e24cfb3f7b641c4386e36b"
+      },
+      "std/rt/index-incremental.ts": {
+        "bytes": 35,
+        "sha256": "d4909c1c4c21d70b74b66b6710397d82cb3d7a9c1e9f09d4312f2dba1e3b1106"
+      },
+      "std/rt/index-minimal.ts": {
+        "bytes": 34,
+        "sha256": "cbbb7ad59cc7024a75318eaab42b0cf20ba1a31922b22b81e170e80e48dbd413"
+      },
+      "std/rt/index-stub.ts": {
+        "bytes": 17,
+        "sha256": "a0e8cac724905667c36aa019b9c5179811ab06a71ae2ebc170e823e583de4514"
+      },
+      "std/rt/index.d.ts": {
+        "bytes": 1258,
+        "sha256": "f5119425ba4b87b3b284439cbfa863803187f9cffdf334d4e1d2a54da379d647"
+      },
+      "std/rt/itcms.ts": {
+        "bytes": 15641,
+        "sha256": "7ef783af8bc200fa9cd4acda183b8642166f0549ff82da1078ed612b7f1f6dea"
+      },
+      "std/rt/rtrace.ts": {
+        "bytes": 610,
+        "sha256": "26395031952f266a74f982cbee7b22e773393442a633ee91b03af373e7150cb8"
+      },
+      "std/rt/stub.ts": {
+        "bytes": 4119,
+        "sha256": "958e9ebb92e9cc70068e6eb60be8ee4945a60184c3059bcf4494871c137ba9c0"
+      },
+      "std/rt/tcms.ts": {
+        "bytes": 9465,
+        "sha256": "e4d6e0729bf7ba6db1e975d4a55504908b548be87bf7fce2988bf91546c5f3dc"
+      },
+      "std/rt/tlsf.ts": {
+        "bytes": 24021,
+        "sha256": "4199f0fc9bd1faf5ca7df44a05931d7d1cbeff86255c0e845788024349c2f47b"
+      },
+      "std/rt.ts": {
+        "bytes": 2851,
+        "sha256": "0e61c6bcb2ef16063c97305f84dd08eee99db09b21b4f35f20ee147342cd81d9"
+      },
+      "std/set.ts": {
+        "bytes": 7032,
+        "sha256": "30db5cbef8aeb912d567ffd9db976ba3cc2686ed42755e51abc3fd50ae2c2e88"
+      },
+      "std/shared/feature.ts": {
+        "bytes": 3062,
+        "sha256": "158748e1d6619b5638c933eabb0d8b34b4a5a565165936b42ba3a44a064bc95d"
+      },
+      "std/shared/runtime.ts": {
+        "bytes": 270,
+        "sha256": "8634306c91b9028440f79f5c09ac00ec7bdbf0573fd788929b1853a5218e4b61"
+      },
+      "std/shared/target.ts": {
+        "bytes": 311,
+        "sha256": "7947897fd1195e8f80ed214178773af91843ab3deba59f39b73563b9086f907f"
+      },
+      "std/shared/tsconfig.json": {
+        "bytes": 177,
+        "sha256": "e7a3a81843398615f8c909ea596417a4f165dcc552afc6832979a2ef6f89e2b4"
+      },
+      "std/shared/typeinfo.ts": {
+        "bytes": 2882,
+        "sha256": "4f458444b05a7da92b68036f0e7d5fb21979fbcd606947e7045324466f70eb20"
+      },
+      "std/staticarray.ts": {
+        "bytes": 14967,
+        "sha256": "a364782946b599acd2df60cefa3158b79fc35745c07850b55d1f1be17c03eca1"
+      },
+      "std/string.ts": {
+        "bytes": 31411,
+        "sha256": "f2a659ed018f7bda8d8e662fe38f04f2f6bbdb11d36f64dcad59021d1d659922"
+      },
+      "std/symbol.ts": {
+        "bytes": 3172,
+        "sha256": "2a193cf4156e4a408554703dd5665e4b116d212993114d502e33f0bbab86770d"
+      },
+      "std/table.ts": {
+        "bytes": 408,
+        "sha256": "c85a6ea08e66714f2fe359ad508ff5fbc5700bc40d9b19ca0226ee33ac6f6a72"
+      },
+      "std/tsconfig.json": {
+        "bytes": 72,
+        "sha256": "e4417fe111ceb07847d28b51333f1de0d81b2181d6b7ff4981c56b32dc440d4e"
+      },
+      "std/typedarray.ts": {
+        "bytes": 59907,
+        "sha256": "8c71de191e6bfc8d62695f45116f1619cc395fcb7dfd653d13a7be1557a80a9b"
+      },
+      "std/uri.ts": {
+        "bytes": 624,
+        "sha256": "dd53e1a0de84009603c8026c1b7c589658f834defe3f15c11063e0a76e89f8af"
+      },
+      "std/util/bytes.ts": {
+        "bytes": 2791,
+        "sha256": "820f9565c92ce9c6755c280802810f39cb45cfac9fd8deb3c68e50164bd358ac"
+      },
+      "std/util/casemap.ts": {
+        "bytes": 22185,
+        "sha256": "3f8e3b6197db6d2c4c84333409d8d625e9f88b14eb93fb717edb2b8414824678"
+      },
+      "std/util/error.ts": {
+        "bytes": 1501,
+        "sha256": "1a59151ec5a96d0c02c0a80c9716ebd474dbedaf97130efe24be85ad2d2531bc"
+      },
+      "std/util/hash.ts": {
+        "bytes": 2934,
+        "sha256": "d4f730c70f2cf536c9e865e8f92051c35a9e6e1c73724af910c0d28bd557c87d"
+      },
+      "std/util/math.ts": {
+        "bytes": 78032,
+        "sha256": "af4ebce8c9b81a50d00eca29583ef4da91679fe015fe8418444e6158fcc39ab2"
+      },
+      "std/util/memory.ts": {
+        "bytes": 7896,
+        "sha256": "98d2acc7479cf045d4ca5c4df98e07394e264d0474d4832ace72e9788f6276b2"
+      },
+      "std/util/number.ts": {
+        "bytes": 27112,
+        "sha256": "44227cb197ed2ef93eaad6554501449684a73a0879d2e5abe4bf6b6961119bc4"
+      },
+      "std/util/sort.ts": {
+        "bytes": 8951,
+        "sha256": "2d181d8428471189f83dcde15eac017f37d9fb48aff86028f49dc9bb21e304a1"
+      },
+      "std/util/string.ts": {
+        "bytes": 48599,
+        "sha256": "01351784e4ff459091e5cd645e2496ca35483ebc7f6b209193ed84d122cc3635"
+      },
+      "std/util/uri.ts": {
+        "bytes": 7962,
+        "sha256": "a24c0817f0fbb603cb548dcf5d9d2d01c68d75f25ec46b8859c58ef299e7c130"
+      },
+      "std/vector.ts": {
+        "bytes": 76,
+        "sha256": "9431f6a04c559c2eb37f894b26e075a5c81cdf808252fff53cf9f1b3cde39f94"
+      },
+      "abi-shims/__i32_store8.wasm": {
+        "bytes": 89,
+        "sha256": "6e1bc422b8f59639c67266c0e591157903c8b309257d01efad44b6e9d7d2f706"
+      },
+      "abi-shims/_BinaryenAddTable.wasm": {
+        "bytes": 103,
+        "sha256": "6e5f21a863fe6310db12de6dbb054af1abbebf9e35f67d970a87f9613285401f"
+      },
+      "abi-shims/__i32_store.wasm": {
+        "bytes": 89,
+        "sha256": "6e1bc422b8f59639c67266c0e591157903c8b309257d01efad44b6e9d7d2f706"
+      }
+    },
+    "fullyWasmHostedBuild": true,
+    "abi_adapters": "prebuilt Wasm modules, generated only during bootstrap",
+    "host_requirements": {
+      "wasmtime_python": {
+        "provider": "vise",
+        "tested_version": "49.0.0",
+        "environment": "VISE_WASMTIME_PYTHON",
+        "interface": "Python Wasmtime API with Core Wasm host callbacks"
+      }
+    }
+  },
+  "compilerRunnerSha256": "8ebbf139040c36ca06efcf4a4cd38fd296bad3a31a9e8c7b401c9eccbffd4e9d",
+  "fullyWasmHostedBuild": true,
+  "stages": [
+    "upstream AssemblyScript Wasm parser/typechecker/compiler",
+    "upstream Binaryen Wasm backend",
+    "WASI wasm-tools component embed/new/validate"
+  ],
+  "output": {
+    "sha256": "749c77a8e1e37f5f684a8c3dee274b78f816ab577170c770a15c1211470aa33d",
+    "bytes": 14977
+  },
+  "component": {
+    "sha256": "bc3d22305d5f792510ace01a2a9dc8d7e48e9d189145335dc8f878c57e4b9919",
+    "bytes": 15581
+  },
+  "witSha256": "3a53afff642c90c851ad1243fcacb07a0373c6c3999fc81e34c821cda831ff34",
+  "linkerWasmSha256": "3e7ec6561150ce3b885626033dff6162eabb5fc8226023f1f1afc0689de0db49"
+}

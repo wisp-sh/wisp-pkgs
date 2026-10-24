@@ -1,0 +1,9 @@
+package wisp:jsony@1.1.6;
+world jsony {
+  /// Parse JSON with upstream jsony into std/json JsonNode and serialize it.
+  /// Failures return an object with the upstream error string in error.
+  export roundtrip: func(input: string) -> string;
+  /// Parse into a Nim object with name:string, values:seq[int32], enabled:bool.
+  /// Unknown fields follow jsony's default behavior. Missing fields get defaults.
+  export typed-roundtrip: func(input: string) -> string;
+}

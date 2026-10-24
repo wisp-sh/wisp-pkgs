@@ -1,0 +1,10 @@
+package wisp:pugixml@1.16.0;
+
+world pugixml {
+  /// Parse UTF-8 XML and serialize the nodes selected by an XPath 1.0 node-set
+  /// expression. Attribute selections return values. Multiple results use newlines.
+  /// Parse and XPath errors return their upstream diagnostic text.
+  export select: func(xml: string, xpath: string) -> string;
+  /// Parse XML, evaluate XPath sum, and serialize the document. Return 42 on success.
+  export smoke: func() -> s32;
+}

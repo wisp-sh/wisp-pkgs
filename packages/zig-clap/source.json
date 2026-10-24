@@ -1,0 +1,8 @@
+{
+  "name": "zig-clap",
+  "version": "0.12.0",
+  "repository": "https://github.com/Hejsil/zig-clap",
+  "url": "https://codeload.github.com/Hejsil/zig-clap/tar.gz/refs/tags/0.12.0",
+  "archive": "zig-clap-0.12.0.tar.gz",
+  "sha256": "f1ef979f8be70a128bc47f5b7e2f6194ec36f0f276cdc058a0a476e5d29fdf08"
+}

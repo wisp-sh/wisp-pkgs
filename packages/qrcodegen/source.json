@@ -1,0 +1,13 @@
+{
+  "name": "qrcodegen",
+  "version": "1.8.0",
+  "repository": "https://github.com/nayuki/QR-Code-generator",
+  "release": "https://github.com/nayuki/QR-Code-generator/releases/tag/v1.8.0",
+  "url": "https://codeload.github.com/nayuki/QR-Code-generator/tar.gz/refs/tags/v1.8.0",
+  "archive": "QR-Code-generator-1.8.0.tar.gz",
+  "sha256": "2ec0a4d33d6f521c942eeaf473d42d5fe139abcfa57d2beffe10c5cf7d34ae60",
+  "license": "MIT",
+  "compiledFiles": ["c/qrcodegen.c", "c/qrcodegen.h"],
+  "reference": "python/qrcodegen.py",
+  "patches": []
+}

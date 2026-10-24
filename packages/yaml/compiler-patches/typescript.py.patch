@@ -1,0 +1,11 @@
+--- javascript/typescript.py.before
++++ javascript/typescript.py
+@@ -31,7 +31,7 @@
+     host_output = temp_dir / f"esbuild-{token}"
+     host_output.mkdir(mode=0o700)
+     command = [
+-        str(wasmtime), "run", "-C", "cache=y", "--dir", f"{module_root}::/",
++        str(wasmtime), "run", "-C", "cache=y", "-O", "opt-level=0", "-C", "parallel-compilation=n", "--dir", f"{module_root}::/",
+         "--dir", f"{host_output}::{guest_output}", "--env", "PWD=/",
+         "--env", "GOMAXPROCS=1", str(esbuild_wasm),
+         "--entry", "/" + relative.as_posix(),

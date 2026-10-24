@@ -1,0 +1,53 @@
+diff --git a/go/scripts/wasmbuild/go_adapter.py b/go/scripts/wasmbuild/go_adapter.py
+index 4da2995..9d74995 100644
+--- a/go/scripts/wasmbuild/go_adapter.py
++++ b/go/scripts/wasmbuild/go_adapter.py
+@@ -11,7 +11,7 @@ from .toolchain import Toolchain
+ 
+ 
+ TOKEN = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|`[^`]*`|[A-Za-z_][A-Za-z_0-9]*|[^\s]', re.M)
+-SKIP_DIRS = {".git", "vendor", "testdata", "node_modules"}
++SKIP_DIRS = {".git", "testdata", "node_modules"}
+ GOOS_NAMES = {"aix", "android", "darwin", "dragonfly", "freebsd", "illumos",
+               "ios", "js", "linux", "netbsd", "openbsd", "plan9", "solaris",
+               "wasip1", "windows"}
+@@ -169,7 +169,10 @@ def discover(root: Path, prefix: str) -> dict[str, Package]:
+         if len(names) != 1:
+             raise ValueError(f"mixed Go packages in {directory}")
+         relative = directory.relative_to(root)
+-        import_path = prefix if relative == Path(".") else prefix + "/" + relative.as_posix()
++        if relative.parts and relative.parts[0] == "vendor":
++            import_path = Path(*relative.parts[1:]).as_posix()
++        else:
++            import_path = prefix if relative == Path(".") else prefix + "/" + relative.as_posix()
+         packages[import_path] = Package(import_path, names.pop(), tuple(files), imports)
+     if prefix not in packages or packages[prefix].name != "main":
+         raise ValueError("project root must contain package main")
+diff --git a/go/tests/test_go_adapter.py b/go/tests/test_go_adapter.py
+index 35ece3e..cc49d02 100644
+--- a/go/tests/test_go_adapter.py
++++ b/go/tests/test_go_adapter.py
+@@ -30,6 +30,23 @@ class GoAdapterTests(unittest.TestCase):
+             self.assertEqual([node.name for node in graph.order()],
+                              ["compile:project/foo", "compile:project", "link"])
+ 
++    def test_vendored_modules_keep_upstream_import_paths(self):
++        with tempfile.TemporaryDirectory() as temporary:
++            root = Path(temporary)
++            (root / "main.go").write_text('package main\nimport "example.org/library"\n')
++            library = root / "vendor/example.org/library"
++            library.mkdir(parents=True)
++            (library / "library.go").write_text('package library\nimport "example.org/library/internal/value"\n')
++            internal = library / "internal/value"
++            internal.mkdir(parents=True)
++            (internal / "value.go").write_text('package value\n')
++            toolchain = type("ToolchainStub", (), {"stdlib": {}, "goroot": root})()
++            graph = construct(root, toolchain, "project")
++            self.assertEqual([node.name for node in graph.order()], [
++                "compile:example.org/library/internal/value",
++                "compile:example.org/library", "compile:project", "link"])
++            self.assertNotIn("compile:project/vendor/example.org/library", graph.nodes)
++
+     def test_import_cycle_is_rejected(self):
+         with tempfile.TemporaryDirectory() as temporary:
+             root = Path(temporary)

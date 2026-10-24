@@ -4,20 +4,44 @@
 
 Source repository: [wisp-sh/wisp-pkgs](https://github.com/wisp-sh/wisp-pkgs).
 
-[CPDF](cpdf/README.md) packages Coherent PDF Command Line Tools and CamlPDF
-2.9.2 using the Wasm hosted OCaml compiler in `../wisp-buildtools/ocaml`.
+This repository contains [CPDF](cpdf/README.md) and 17 recovered package recipes.
+The [package support record](docs/recovered-packages.md) documents each recipe's
+language, tested interface, limitations and saved result. Fourteen recovered
+packages have recorded passing results. Arti and Zstandard remain incomplete;
+qrcodegen and the combined consumer example remain unverified.
+
+## Build and verify
+
+[CPDF](cpdf/README.md) packages Coherent PDF Command Line Tools and CamlPDF 2.9.2
+with the Wasm hosted OCaml compiler. The other recipes use the shared runner:
+
+```sh
+python3 build.py list
+python3 build.py build sqlite --out out/run-01
+python3 build.py verify sqlite --out out/run-01
+python3 build.py package sqlite --out out/run-01 --dist dist/run-01
+python3 -m unittest discover -s tests -v
+```
+
+See [the build guide](docs/recipes.md) for compiler provisioning, tool overrides,
+offline builds and incomplete compatibility bundles. Generated archives, source
+caches and build outputs are excluded from Git. The saved [results](results.json)
+and [reports](reports/) retain the historical evidence; importing a recipe does
+not count as a fresh build. All recipes are pre-alpha, including those with
+passing results.
+
+## CI publication
+
+Pushes and pull requests check both CPDF and the recovered recipes without
+publication credentials. The existing [CI publication workflow](docs/publishing.md)
+builds and uploads CPDF command/source archives to Wisp server on a `cpdf-vVERSION`
+release. Recovered Component libraries and core Wasm packages require their own
+publication integration before a release can upload them to the server.
+
+The [language support matrix](https://github.com/wisp-sh/wisp-buildtools/blob/main/docs/language-support.md)
+describes compiler support. Per-package restrictions are documented here.
 
 ## License
 
 Wisp-authored code in this repository uses Apache-2.0. Upstream sources, compiler
 payloads and packaged applications retain their own licenses and notices.
-
-## CI publication
-
-See [CI setup](docs/publishing.md) for the pinned private Actions and the Wisp
-server's OIDC configuration. Publishing a `cpdf-vVERSION` GitHub Release builds,
-verifies and publishes the command and corresponding source archives. Pull
-requests and pushes run recipe checks without publication credentials.
-
-The [language support matrix](https://github.com/wisp-sh/wisp-buildtools/blob/main/docs/language-support.md)
-separates compiler features, Component bindings and command-package support.

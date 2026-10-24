@@ -1,0 +1,7 @@
+package wisp:as-bignum@0.3.1;
+world bignum {
+  export calculate: func(op: u32, a-lo: u64, a-hi: u64, b-lo: u64, b-hi: u64) -> tuple<u64, u64>;
+  export checked: func(op: u32, a-lo: u64, a-hi: u64, b-lo: u64, b-hi: u64) -> tuple<u64, u64>;
+  export parse: func(text: string) -> tuple<u64, u64>;
+  export decimal: func(lo: u64, hi: u64) -> string;
+}

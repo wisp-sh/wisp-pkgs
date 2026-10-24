@@ -1,0 +1,15 @@
+--- a/crates/wisp/src/build_go.rs
++++ b/crates/wisp/src/build_go.rs
+@@ -71,10 +71,10 @@
+         let manifest: toml::Value =
+             toml::from_str(&fs::read_to_string(root.join("manifest.toml"))?)?;
+         ensure!(
+-            manifest["package"]["version"].as_str() == Some("1.27.1")
++            matches!(manifest["package"]["version"].as_str(), Some("1.27.1" | "1.27.2"))
+                 && manifest["host"]["kind"].as_str() == Some("wasip1")
+                 && manifest["host"]["arch"].as_str() == Some("wasm32"),
+-            "Go requires the packaged Go 1.27.1 WASIp1 toolchain"
++            "Go requires a packaged Go 1.27.1 or 1.27.2 WASIp1 toolchain"
+         );
+         ensure!(
+             manifest["capabilities"]["filesystem"].as_bool() == Some(true)

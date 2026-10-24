@@ -1,0 +1,8 @@
+{
+  "name": "swift-collections",
+  "version": "1.1.4",
+  "repository": "https://github.com/apple/swift-collections",
+  "url": "https://codeload.github.com/apple/swift-collections/tar.gz/refs/tags/1.1.4",
+  "archive": "swift-collections-1.1.4.tar.gz",
+  "sha256": "41f15c8768f726c0cd4f4b0c63eea7b241c11260b82c33f0b1f4bb8737cabe43"
+}

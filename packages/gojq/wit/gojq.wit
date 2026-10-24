@@ -1,0 +1,10 @@
+package wisp-pkgs:gojq@0.12.17;
+
+interface api {
+    /// Evaluate query against a JSON document and return a JSON result envelope.
+    evaluate: func(query: string, input: string) -> string;
+}
+
+world gojq {
+    export api;
+}

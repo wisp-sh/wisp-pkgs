@@ -1,0 +1,13 @@
+package wisp:qrcodegen@1.8.0;
+
+world qrcodegen {
+  enum ecc { low, medium, quartile, high }
+  /// Encode UTF-8 text using the smallest QR version and automatic mask.
+  /// ECC is exact, without automatic boosting. quiet-zone is 0..32 modules;
+  /// use at least 4 for scanning. SVG has a white background and black modules.
+  /// Empty text is valid. Embedded NUL, excessive input, and quiet-zone >32
+  /// return an error. Text is not included as XML, only encoded in the matrix.
+  export generate-svg: func(text: string, level: ecc, quiet-zone: u32) -> result<string, string>;
+  /// Exercise the upstream encoder and return 42 on success.
+  export smoke: func() -> s32;
+}

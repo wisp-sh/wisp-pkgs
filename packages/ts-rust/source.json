@@ -1,0 +1,554 @@
+{
+  "schemaVersion": 1,
+  "name": "ts-rust",
+  "version": "0.7.0",
+  "upstream": "https://github.com/pingdotgg/ts-rust",
+  "commit": "3644f3244d9a93082c69e6691e8b280a0ccc98d0",
+  "url": "https://codeload.github.com/pingdotgg/ts-rust/tar.gz/3644f3244d9a93082c69e6691e8b280a0ccc98d0",
+  "archive": "3644f3244d9a93082c69e6691e8b280a0ccc98d0.tar.gz",
+  "sha256": "9b83988a9e7655ff7fb3ccde26eb2066ec5007516c3313a7a7dfab0618b2a0d7",
+  "cargoLockSha256": "3ba1f7a7833ca86321a2fb8b8bfb9d53a5395524f0b8ac51d5f35f3ef768bb2b",
+  "crateVersion": "7.0.0-dev",
+  "crates": [
+    {
+      "name": "adler2",
+      "version": "2.0.1",
+      "sha256": "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa",
+      "url": "https://static.crates.io/crates/adler2/adler2-2.0.1.crate"
+    },
+    {
+      "name": "autocfg",
+      "version": "1.5.1",
+      "sha256": "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53",
+      "url": "https://static.crates.io/crates/autocfg/autocfg-1.5.1.crate"
+    },
+    {
+      "name": "bitflags",
+      "version": "1.3.2",
+      "sha256": "bef38d45163c2f1dde094a7dfd33ccf595c92905c8f8f4fdc18d06fb1037718a",
+      "url": "https://static.crates.io/crates/bitflags/bitflags-1.3.2.crate"
+    },
+    {
+      "name": "bitflags",
+      "version": "2.13.0",
+      "sha256": "b4388bee8683e3d04af747c73422af53102d2bd24d9eadb6cbc100baef4b43f8",
+      "url": "https://static.crates.io/crates/bitflags/bitflags-2.13.0.crate"
+    },
+    {
+      "name": "bumpalo",
+      "version": "3.20.3",
+      "sha256": "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649",
+      "url": "https://static.crates.io/crates/bumpalo/bumpalo-3.20.3.crate"
+    },
+    {
+      "name": "cc",
+      "version": "1.5.1",
+      "sha256": "f360145194ee8e21db5ee7f3fcd4fe52210864c75c985dae33218202c8bbe040",
+      "url": "https://static.crates.io/crates/cc/cc-1.5.1.crate"
+    },
+    {
+      "name": "cfg-if",
+      "version": "1.0.5",
+      "sha256": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+      "url": "https://static.crates.io/crates/cfg-if/cfg-if-1.0.5.crate"
+    },
+    {
+      "name": "cfg_aliases",
+      "version": "0.2.2",
+      "sha256": "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527",
+      "url": "https://static.crates.io/crates/cfg_aliases/cfg_aliases-0.2.2.crate"
+    },
+    {
+      "name": "crc32fast",
+      "version": "1.5.2",
+      "sha256": "01a7799fd6b852db0e61728dde9a204c423b44d689dbd432522543614b490e78",
+      "url": "https://static.crates.io/crates/crc32fast/crc32fast-1.5.2.crate"
+    },
+    {
+      "name": "defmt",
+      "version": "1.1.1",
+      "sha256": "e2953bfe4f93bbd20cc71198842756f77d161884c99ebbabc41d80231ded88d1",
+      "url": "https://static.crates.io/crates/defmt/defmt-1.1.1.crate"
+    },
+    {
+      "name": "defmt-macros",
+      "version": "1.1.1",
+      "sha256": "bad9c72e7ca2137e0dc3813245a0d282fd6daad32fd800af018306a9169b5fe8",
+      "url": "https://static.crates.io/crates/defmt-macros/defmt-macros-1.1.1.crate"
+    },
+    {
+      "name": "defmt-parser",
+      "version": "1.0.0",
+      "sha256": "10d60334b3b2e7c9d91ef8150abfb6fa4c1c39ebbcf4a81c2e346aad939fee3e",
+      "url": "https://static.crates.io/crates/defmt-parser/defmt-parser-1.0.0.crate"
+    },
+    {
+      "name": "equivalent",
+      "version": "1.0.2",
+      "sha256": "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f",
+      "url": "https://static.crates.io/crates/equivalent/equivalent-1.0.2.crate"
+    },
+    {
+      "name": "errno",
+      "version": "0.3.14",
+      "sha256": "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb",
+      "url": "https://static.crates.io/crates/errno/errno-0.3.14.crate"
+    },
+    {
+      "name": "find-msvc-tools",
+      "version": "0.1.14",
+      "sha256": "aedcfb3409746eddb02b9e19ebda1c3394f759a152e48ee875a0844d1b955484",
+      "url": "https://static.crates.io/crates/find-msvc-tools/find-msvc-tools-0.1.14.crate"
+    },
+    {
+      "name": "flate2",
+      "version": "1.1.10",
+      "sha256": "6e634e2e0ebac1ee034020da1ca582e17ffe4e0f5e985823721e168928136dcb",
+      "url": "https://static.crates.io/crates/flate2/flate2-1.1.10.crate"
+    },
+    {
+      "name": "fsevent-sys",
+      "version": "4.1.0",
+      "sha256": "76ee7a02da4d231650c7cea31349b889be2f45ddb3ef3032d2ec8185f6313fd2",
+      "url": "https://static.crates.io/crates/fsevent-sys/fsevent-sys-4.1.0.crate"
+    },
+    {
+      "name": "hashbrown",
+      "version": "0.17.1",
+      "sha256": "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a",
+      "url": "https://static.crates.io/crates/hashbrown/hashbrown-0.17.1.crate"
+    },
+    {
+      "name": "indexmap",
+      "version": "2.14.0",
+      "sha256": "d466e9454f08e4a911e14806c24e16fba1b4c121d1ea474396f396069cf949d9",
+      "url": "https://static.crates.io/crates/indexmap/indexmap-2.14.0.crate"
+    },
+    {
+      "name": "inotify",
+      "version": "0.11.5",
+      "sha256": "4cc00ea907cab49550b7da656f80ebb97be1b997d931fbcd28d39734e17ce592",
+      "url": "https://static.crates.io/crates/inotify/inotify-0.11.5.crate"
+    },
+    {
+      "name": "inotify-sys",
+      "version": "0.1.8",
+      "sha256": "c033f80b2c113cdf91ab7a33faa9cbc014726dcad99880c8609af2a370edf37d",
+      "url": "https://static.crates.io/crates/inotify-sys/inotify-sys-0.1.8.crate"
+    },
+    {
+      "name": "itoa",
+      "version": "1.0.18",
+      "sha256": "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682",
+      "url": "https://static.crates.io/crates/itoa/itoa-1.0.18.crate"
+    },
+    {
+      "name": "jiff",
+      "version": "0.2.37",
+      "sha256": "0ab1baf72f08796de0260609515130699b890ac25f30e610ad894bc5856cafdb",
+      "url": "https://static.crates.io/crates/jiff/jiff-0.2.37.crate"
+    },
+    {
+      "name": "jiff-core",
+      "version": "0.1.1",
+      "sha256": "5e52fe76043ccecc9005d2305ebaadf7d7fc0cc89ca6baa10a94d6bc68c7128c",
+      "url": "https://static.crates.io/crates/jiff-core/jiff-core-0.1.1.crate"
+    },
+    {
+      "name": "jiff-static",
+      "version": "0.2.37",
+      "sha256": "378268a1116ad67ae6228701118ac9f491d78fda38a40a1f1a9e1348de6f7212",
+      "url": "https://static.crates.io/crates/jiff-static/jiff-static-0.2.37.crate"
+    },
+    {
+      "name": "jiff-tzdb",
+      "version": "0.1.9",
+      "sha256": "fa8377070c6bae868759445e5a77f66d84f0b72f3a054bfb00e6d038b8282da7",
+      "url": "https://static.crates.io/crates/jiff-tzdb/jiff-tzdb-0.1.9.crate"
+    },
+    {
+      "name": "jiff-tzdb-platform",
+      "version": "0.1.3",
+      "sha256": "875a5a69ac2bab1a891711cf5eccbec1ce0341ea805560dcd90b7a2e925132e8",
+      "url": "https://static.crates.io/crates/jiff-tzdb-platform/jiff-tzdb-platform-0.1.3.crate"
+    },
+    {
+      "name": "kqueue",
+      "version": "1.2.1",
+      "sha256": "8d763e5b24120b4ddf50de6c92308156765aabfbbccebf401da7cff2d70a41ea",
+      "url": "https://static.crates.io/crates/kqueue/kqueue-1.2.1.crate"
+    },
+    {
+      "name": "kqueue-sys",
+      "version": "1.1.2",
+      "sha256": "07293a4e297ac234359b510362495713f75ea345d5307140414f20c69ffeb087",
+      "url": "https://static.crates.io/crates/kqueue-sys/kqueue-sys-1.1.2.crate"
+    },
+    {
+      "name": "libc",
+      "version": "0.2.186",
+      "sha256": "68ab91017fe16c622486840e4c83c9a37afeff978bd239b5293d61ece587de66",
+      "url": "https://static.crates.io/crates/libc/libc-0.2.186.crate"
+    },
+    {
+      "name": "linux-raw-sys",
+      "version": "0.12.1",
+      "sha256": "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53",
+      "url": "https://static.crates.io/crates/linux-raw-sys/linux-raw-sys-0.12.1.crate"
+    },
+    {
+      "name": "log",
+      "version": "0.4.33",
+      "sha256": "0ceec5bc11778974d1bcb055b18002eba7f4b3518b6a0081b3af5f21666da9ad",
+      "url": "https://static.crates.io/crates/log/log-0.4.33.crate"
+    },
+    {
+      "name": "lzma-rust2",
+      "version": "0.21.0",
+      "sha256": "fde178a3caf126c440fa15628147772d8ee590a39477d711353fbe2e58a73a5b",
+      "url": "https://static.crates.io/crates/lzma-rust2/lzma-rust2-0.21.0.crate"
+    },
+    {
+      "name": "memchr",
+      "version": "2.8.2",
+      "sha256": "88904434abc2901f197fe8cc55f0445e7ded921dba5911dad2e2b39b48e663c4",
+      "url": "https://static.crates.io/crates/memchr/memchr-2.8.2.crate"
+    },
+    {
+      "name": "miniz_oxide",
+      "version": "0.9.1",
+      "sha256": "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c",
+      "url": "https://static.crates.io/crates/miniz_oxide/miniz_oxide-0.9.1.crate"
+    },
+    {
+      "name": "mio",
+      "version": "1.2.3",
+      "sha256": "4b18443e9c262bfe8fa82f51666e2642c53393f7e5c27b3e1aeab922cff5b9d8",
+      "url": "https://static.crates.io/crates/mio/mio-1.2.3.crate"
+    },
+    {
+      "name": "miow",
+      "version": "0.6.1",
+      "sha256": "536bfad37a309d62069485248eeaba1e8d9853aaf951caaeaed0585a95346f08",
+      "url": "https://static.crates.io/crates/miow/miow-0.6.1.crate"
+    },
+    {
+      "name": "name-to-handle-at",
+      "version": "0.1.0",
+      "sha256": "6e13544470bcbc798dc9f927b418e85f44d9e72d8e1456f884107e9850dfb22d",
+      "url": "https://static.crates.io/crates/name-to-handle-at/name-to-handle-at-0.1.0.crate"
+    },
+    {
+      "name": "nix",
+      "version": "0.31.3",
+      "sha256": "cf20d2fde8ff38632c426f1165ed7436270b44f199fc55284c38276f9db47c3d",
+      "url": "https://static.crates.io/crates/nix/nix-0.31.3.crate"
+    },
+    {
+      "name": "notify",
+      "version": "8.2.0",
+      "sha256": "4d3d07927151ff8575b7087f245456e549fea62edf0ec4e565a5ee50c8402bc3",
+      "url": "https://static.crates.io/crates/notify/notify-8.2.0.crate"
+    },
+    {
+      "name": "notify-types",
+      "version": "2.1.0",
+      "sha256": "42b8cfee0e339a0337359f3c88165702ac6e600dc01c0cc9579a92d62b08477a",
+      "url": "https://static.crates.io/crates/notify-types/notify-types-2.1.0.crate"
+    },
+    {
+      "name": "num-bigint",
+      "version": "0.4.6",
+      "sha256": "a5e44f723f1133c9deac646763579fdb3ac745e418f2a7af9cd0c431da1f20b9",
+      "url": "https://static.crates.io/crates/num-bigint/num-bigint-0.4.6.crate"
+    },
+    {
+      "name": "num-integer",
+      "version": "0.1.46",
+      "sha256": "7969661fd2958a5cb096e56c8e1ad0444ac2bbcd0061bd28660485a44879858f",
+      "url": "https://static.crates.io/crates/num-integer/num-integer-0.1.46.crate"
+    },
+    {
+      "name": "num-traits",
+      "version": "0.2.19",
+      "sha256": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+      "url": "https://static.crates.io/crates/num-traits/num-traits-0.2.19.crate"
+    },
+    {
+      "name": "paste",
+      "version": "1.0.15",
+      "sha256": "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a",
+      "url": "https://static.crates.io/crates/paste/paste-1.0.15.crate"
+    },
+    {
+      "name": "portable-atomic",
+      "version": "1.15.0",
+      "sha256": "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85",
+      "url": "https://static.crates.io/crates/portable-atomic/portable-atomic-1.15.0.crate"
+    },
+    {
+      "name": "portable-atomic-util",
+      "version": "0.2.8",
+      "sha256": "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715",
+      "url": "https://static.crates.io/crates/portable-atomic-util/portable-atomic-util-0.2.8.crate"
+    },
+    {
+      "name": "proc-macro2",
+      "version": "1.0.106",
+      "sha256": "8fd00f0bb2e90d81d1044c2b32617f68fcb9fa3bb7640c23e9c748e53fb30934",
+      "url": "https://static.crates.io/crates/proc-macro2/proc-macro2-1.0.106.crate"
+    },
+    {
+      "name": "quote",
+      "version": "1.0.46",
+      "sha256": "dfbc457d0c7a0759a614551b11a6409e5951f6c7537be1f1b7682b9ae9230368",
+      "url": "https://static.crates.io/crates/quote/quote-1.0.46.crate"
+    },
+    {
+      "name": "rustc-hash",
+      "version": "2.1.2",
+      "sha256": "94300abf3f1ae2e2b8ffb7b58043de3d399c73fa6f4b73826402a5c457614dbe",
+      "url": "https://static.crates.io/crates/rustc-hash/rustc-hash-2.1.2.crate"
+    },
+    {
+      "name": "rustix",
+      "version": "1.1.5",
+      "sha256": "891efababe418670775f199f0d233d84843c227a0949a883ce15b37c78d6629d",
+      "url": "https://static.crates.io/crates/rustix/rustix-1.1.5.crate"
+    },
+    {
+      "name": "ryu-js",
+      "version": "1.0.2",
+      "sha256": "dd29631678d6fb0903b69223673e122c32e9ae559d0960a38d574695ebc0ea15",
+      "url": "https://static.crates.io/crates/ryu-js/ryu-js-1.0.2.crate"
+    },
+    {
+      "name": "same-file",
+      "version": "1.0.6",
+      "sha256": "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502",
+      "url": "https://static.crates.io/crates/same-file/same-file-1.0.6.crate"
+    },
+    {
+      "name": "serde",
+      "version": "1.0.228",
+      "sha256": "9a8e94ea7f378bd32cbbd37198a4a91436180c5bb472411e48b5ec2e2124ae9e",
+      "url": "https://static.crates.io/crates/serde/serde-1.0.228.crate"
+    },
+    {
+      "name": "serde_core",
+      "version": "1.0.228",
+      "sha256": "41d385c7d4ca58e59fc732af25c3983b67ac852c1a25000afe1175de458b67ad",
+      "url": "https://static.crates.io/crates/serde_core/serde_core-1.0.228.crate"
+    },
+    {
+      "name": "serde_derive",
+      "version": "1.0.228",
+      "sha256": "d540f220d3187173da220f885ab66608367b6574e925011a9353e4badda91d79",
+      "url": "https://static.crates.io/crates/serde_derive/serde_derive-1.0.228.crate"
+    },
+    {
+      "name": "serde_json",
+      "version": "1.0.150",
+      "sha256": "e8014e44b4736ed0538adeecded0fce2a272f22dc9578a7eb6b2d9993c74cfb9",
+      "url": "https://static.crates.io/crates/serde_json/serde_json-1.0.150.crate"
+    },
+    {
+      "name": "shlex",
+      "version": "2.0.1",
+      "sha256": "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba",
+      "url": "https://static.crates.io/crates/shlex/shlex-2.0.1.crate"
+    },
+    {
+      "name": "signal-hook",
+      "version": "0.4.4",
+      "sha256": "b2a0c28ca5908dbdbcd52e6fdaa00358ab88637f8ab33e1f188dd510eb44b53d",
+      "url": "https://static.crates.io/crates/signal-hook/signal-hook-0.4.4.crate"
+    },
+    {
+      "name": "signal-hook-registry",
+      "version": "1.4.8",
+      "sha256": "c4db69cba1110affc0e9f7bcd48bbf87b3f4fc7c61fc9155afd4c469eb3d6c1b",
+      "url": "https://static.crates.io/crates/signal-hook-registry/signal-hook-registry-1.4.8.crate"
+    },
+    {
+      "name": "simd-adler32",
+      "version": "0.3.10",
+      "sha256": "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea",
+      "url": "https://static.crates.io/crates/simd-adler32/simd-adler32-0.3.10.crate"
+    },
+    {
+      "name": "smallvec",
+      "version": "1.15.1",
+      "sha256": "67b1b7a3b5fe4f1376887184045fcf45c69e92af734b7aaddc05fb777b6fbd03",
+      "url": "https://static.crates.io/crates/smallvec/smallvec-1.15.1.crate"
+    },
+    {
+      "name": "syn",
+      "version": "2.0.118",
+      "sha256": "1b9ae57f904213ebb649ce6895b8a66c66f0203b9319718f69a5612a065b1422",
+      "url": "https://static.crates.io/crates/syn/syn-2.0.118.crate"
+    },
+    {
+      "name": "syn",
+      "version": "3.0.6",
+      "sha256": "8593e8e72159ed2257d083c7a454a85cbf854f37a0966d8d483aff8c8a3ebcee",
+      "url": "https://static.crates.io/crates/syn/syn-3.0.6.crate"
+    },
+    {
+      "name": "thiserror",
+      "version": "2.0.21",
+      "sha256": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+      "url": "https://static.crates.io/crates/thiserror/thiserror-2.0.21.crate"
+    },
+    {
+      "name": "thiserror-impl",
+      "version": "2.0.21",
+      "sha256": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+      "url": "https://static.crates.io/crates/thiserror-impl/thiserror-impl-2.0.21.crate"
+    },
+    {
+      "name": "tikv-jemalloc-ctl",
+      "version": "0.7.0",
+      "sha256": "3a184c43b8ab2f41df2733b55556e3f5f632f4aeaa205b1bb018f574b7f5f142",
+      "url": "https://static.crates.io/crates/tikv-jemalloc-ctl/tikv-jemalloc-ctl-0.7.0.crate"
+    },
+    {
+      "name": "tikv-jemalloc-sys",
+      "version": "0.7.1+5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8",
+      "sha256": "1a2825c78386b4ae0314074867860ba9577875de945f05992c38815cbec327f0",
+      "url": "https://static.crates.io/crates/tikv-jemalloc-sys/tikv-jemalloc-sys-0.7.1+5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8.crate"
+    },
+    {
+      "name": "tikv-jemallocator",
+      "version": "0.7.0",
+      "sha256": "249f09e49ab1609436f34c776e84231bead18d6a955f119f939bdc1d847561bd",
+      "url": "https://static.crates.io/crates/tikv-jemallocator/tikv-jemallocator-0.7.0.crate"
+    },
+    {
+      "name": "tinyvec",
+      "version": "1.13.3",
+      "sha256": "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee",
+      "url": "https://static.crates.io/crates/tinyvec/tinyvec-1.13.3.crate"
+    },
+    {
+      "name": "unicode-ident",
+      "version": "1.0.24",
+      "sha256": "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75",
+      "url": "https://static.crates.io/crates/unicode-ident/unicode-ident-1.0.24.crate"
+    },
+    {
+      "name": "unicode-normalization",
+      "version": "0.1.25",
+      "sha256": "5fd4f6878c9cb28d874b009da9e8d183b5abc80117c40bbd187a1fde336be6e8",
+      "url": "https://static.crates.io/crates/unicode-normalization/unicode-normalization-0.1.25.crate"
+    },
+    {
+      "name": "walkdir",
+      "version": "2.5.0",
+      "sha256": "29790946404f91d9c5d06f9874efddea1dc06c5efe94541a7d6863108e3a5e4b",
+      "url": "https://static.crates.io/crates/walkdir/walkdir-2.5.0.crate"
+    },
+    {
+      "name": "wasi",
+      "version": "0.11.1+wasi-snapshot-preview1",
+      "sha256": "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b",
+      "url": "https://static.crates.io/crates/wasi/wasi-0.11.1+wasi-snapshot-preview1.crate"
+    },
+    {
+      "name": "winapi-util",
+      "version": "0.1.11",
+      "sha256": "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22",
+      "url": "https://static.crates.io/crates/winapi-util/winapi-util-0.1.11.crate"
+    },
+    {
+      "name": "windows-link",
+      "version": "0.2.1",
+      "sha256": "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5",
+      "url": "https://static.crates.io/crates/windows-link/windows-link-0.2.1.crate"
+    },
+    {
+      "name": "windows-sys",
+      "version": "0.60.2",
+      "sha256": "f2f500e4d28234f72040990ec9d39e3a6b950f9f22d3dba18416c35882612bcb",
+      "url": "https://static.crates.io/crates/windows-sys/windows-sys-0.60.2.crate"
+    },
+    {
+      "name": "windows-sys",
+      "version": "0.61.2",
+      "sha256": "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc",
+      "url": "https://static.crates.io/crates/windows-sys/windows-sys-0.61.2.crate"
+    },
+    {
+      "name": "windows-targets",
+      "version": "0.53.5",
+      "sha256": "4945f9f551b88e0d65f3db0bc25c33b8acea4d9e41163edf90dcd0b19f9069f3",
+      "url": "https://static.crates.io/crates/windows-targets/windows-targets-0.53.5.crate"
+    },
+    {
+      "name": "windows_aarch64_gnullvm",
+      "version": "0.53.1",
+      "sha256": "a9d8416fa8b42f5c947f8482c43e7d89e73a173cead56d044f6a56104a6d1b53",
+      "url": "https://static.crates.io/crates/windows_aarch64_gnullvm/windows_aarch64_gnullvm-0.53.1.crate"
+    },
+    {
+      "name": "windows_aarch64_msvc",
+      "version": "0.53.1",
+      "sha256": "b9d782e804c2f632e395708e99a94275910eb9100b2114651e04744e9b125006",
+      "url": "https://static.crates.io/crates/windows_aarch64_msvc/windows_aarch64_msvc-0.53.1.crate"
+    },
+    {
+      "name": "windows_i686_gnu",
+      "version": "0.53.1",
+      "sha256": "960e6da069d81e09becb0ca57a65220ddff016ff2d6af6a223cf372a506593a3",
+      "url": "https://static.crates.io/crates/windows_i686_gnu/windows_i686_gnu-0.53.1.crate"
+    },
+    {
+      "name": "windows_i686_gnullvm",
+      "version": "0.53.1",
+      "sha256": "fa7359d10048f68ab8b09fa71c3daccfb0e9b559aed648a8f95469c27057180c",
+      "url": "https://static.crates.io/crates/windows_i686_gnullvm/windows_i686_gnullvm-0.53.1.crate"
+    },
+    {
+      "name": "windows_i686_msvc",
+      "version": "0.53.1",
+      "sha256": "1e7ac75179f18232fe9c285163565a57ef8d3c89254a30685b57d83a38d326c2",
+      "url": "https://static.crates.io/crates/windows_i686_msvc/windows_i686_msvc-0.53.1.crate"
+    },
+    {
+      "name": "windows_x86_64_gnu",
+      "version": "0.53.1",
+      "sha256": "9c3842cdd74a865a8066ab39c8a7a473c0778a3f29370b5fd6b4b9aa7df4a499",
+      "url": "https://static.crates.io/crates/windows_x86_64_gnu/windows_x86_64_gnu-0.53.1.crate"
+    },
+    {
+      "name": "windows_x86_64_gnullvm",
+      "version": "0.53.1",
+      "sha256": "0ffa179e2d07eee8ad8f57493436566c7cc30ac536a3379fdf008f47f6bb7ae1",
+      "url": "https://static.crates.io/crates/windows_x86_64_gnullvm/windows_x86_64_gnullvm-0.53.1.crate"
+    },
+    {
+      "name": "windows_x86_64_msvc",
+      "version": "0.53.1",
+      "sha256": "d6bbff5f0aada427a1e5a6da5f1f98158182f26556f345ac9e04d36d0ebed650",
+      "url": "https://static.crates.io/crates/windows_x86_64_msvc/windows_x86_64_msvc-0.53.1.crate"
+    },
+    {
+      "name": "xxhash-rust",
+      "version": "0.8.15",
+      "sha256": "fdd20c5420375476fbd4394763288da7eb0cc0b8c11deed431a91562af7335d3",
+      "url": "https://static.crates.io/crates/xxhash-rust/xxhash-rust-0.8.15.crate"
+    },
+    {
+      "name": "zlib-rs",
+      "version": "0.6.8",
+      "sha256": "b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112",
+      "url": "https://static.crates.io/crates/zlib-rs/zlib-rs-0.6.8.crate"
+    },
+    {
+      "name": "zmij",
+      "version": "1.0.21",
+      "sha256": "b8848ee67ecc8aedbaf3e4122217aff892639231befc6a1b58d29fff4c2cabaa",
+      "url": "https://static.crates.io/crates/zmij/zmij-1.0.21.crate"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+--- a/crates/wisp/src/build.rs
++++ b/crates/wisp/src/build.rs
+@@ -486,14 +486,14 @@
+         "-S".into(),
+         format!("p3={}", if p3 { "y" } else { "n" }),
+     ];
+-    if !modules.is_empty() {
+-        argv.extend([
+-            "-O".into(),
+-            "opt-level=0".into(),
+-            "-C".into(),
+-            "cache=y".into(),
+-        ]);
+-    }
++    // Compiler guests are reused across package units. Avoid expensive JIT
++    // optimization and reuse compiled code for Go as well as shared LLVM tools.
++    argv.extend([
++        "-O".into(),
++        "opt-level=0".into(),
++        "-C".into(),
++        "cache=y".into(),
++    ]);
+     for dependency in modules {
+         argv.extend([
+             "--preload".into(),

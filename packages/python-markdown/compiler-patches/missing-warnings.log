@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/home/luap/vise-buildtools/python/compile_strings.py", line 61, in <module>
+    if __name__=='__main__':main()
+                            ~~~~^^
+  File "/home/luap/vise-buildtools/python/compile_strings.py", line 57, in main
+    if result!='ok':raise ValueError('guest package load failed: '+result)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: guest package load failed: err("ModuleNotFoundError: No module named \'warnings\'")

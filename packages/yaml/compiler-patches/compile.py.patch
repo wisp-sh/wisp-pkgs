@@ -1,0 +1,11 @@
+--- javascript/compile.py.before
++++ javascript/compile.py
+@@ -155,7 +155,7 @@
+             raise ValueError("compiler did not emit a WebAssembly Component")
+         # The validator invokes the same guarded initializer as an ordinary export.
+         # It supplies trapping authored-import stubs and receives no preopens.
+-        initialized = subprocess.run([str(wasmtime_path()), "run", "-C", "cache=y", "--invoke",
++        initialized = subprocess.run([str(wasmtime_path()), "run", "-C", "cache=y", "-O", "opt-level=0", "-C", "parallel-compilation=n", "--invoke",
+                                       "wisp-validate()", str(validation)], text=True, capture_output=True,
+                                      timeout=args.timeout, env={**os.environ, "RAYON_NUM_THREADS": "2"})
+         if initialized.returncode:

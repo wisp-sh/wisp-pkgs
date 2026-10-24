@@ -1,0 +1,13 @@
+{
+  "name": "as-bignum",
+  "version": "0.3.1",
+  "url": "https://registry.npmjs.org/as-bignum/-/as-bignum-0.3.1.tgz",
+  "sha256": "32d64a8b7feff1cbc7b84cff5aa15a9994aaa1e9228a22f798a067d5e6d24c34",
+  "noticeFiles": {
+    "assemblyscript-LICENSE": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+    "assemblyscript-NOTICE": "03558ea0ee94e22f63393d0ed42792afd00ab8b39dac965f2da2726003f8c846",
+    "binaryen-LICENSE": "c5accbbd8546e94c34aed24afe689a617627d18eed5a6c48277e48db57c23851",
+    "upstream-LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "wasmtime-adapter-LICENSE": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
+  }
+}

@@ -1,0 +1,14 @@
+--- a/utils.rs
++++ b/utils.rs
+@@ -876,6 +876,11 @@
+ /// handle imports and proc-macro crates,
+ /// which I think we can't properly solve here.)
+ pub fn engine_macro_name() -> Result<TokenStream, syn::Error> {
++    // The pinned Arti SOCKS graph imports this crate as derive_deftly in both
++    // callers. The bare Wasm macro interpreter has no environment/filesystem.
++    #[cfg(target_arch = "wasm32")]
++    return Ok(quote!( ::derive_deftly::derive_deftly_engine ));
++
+     let name = crate_name("derive-deftly-macros")
+         .or_else(|_| crate_name("derive-deftly"));
+ 

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "path": "/home/luap/vise-buildtools/nim/compile.py",
+      "sha256": "7ca376357174db9c937d39bd6d0932f4cb5d5e152f0357473c3c7f42fcc95e28",
+      "bytes": 7882
+    },
+    {
+      "path": "/home/luap/vise-buildtools/nim/README.md",
+      "sha256": "93a94f07797dcdeb69877fc1777f8121d7c8de10889cd387754805e9a653f31b",
+      "bytes": 6212
+    }
+  ],
+  "installedDistributionModified": false,
+  "sourcePatchSha256": "165d085f6e19237515f788bd81d31557a3671a4bdf5dd88138c97abc828d90b6"
+}

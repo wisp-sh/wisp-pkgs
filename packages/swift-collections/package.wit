@@ -1,0 +1,16 @@
+package wisp:swift-collections@1.1.4;
+world swift-collections {
+  export reset: func();
+  export deque-push-back: func(value: s32) -> u32;
+  export deque-push-front: func(value: s32) -> u32;
+  export deque-pop-front: func() -> s64;
+  export deque-pop-back: func() -> s64;
+  export deque-count: func() -> u32;
+  export deque-get: func(index: u32) -> s64;
+  export dict-set: func(key: s32, value: s32) -> s64;
+  export dict-get: func(key: s32) -> s64;
+  export dict-remove: func(key: s32) -> s64;
+  export dict-count: func() -> u32;
+  export dict-key-at: func(index: u32) -> s64;
+  export copy-check: func(value: s32) -> u32;
+}

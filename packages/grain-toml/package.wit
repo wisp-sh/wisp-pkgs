@@ -1,0 +1,9 @@
+package wisp:grain-toml@0.1.0;
+world library {
+  export reset: func() -> s32;
+  export push: func(code: s32) -> s32;
+  export parse: func() -> s32;
+  export length: func() -> s32;
+  export codepoint: func(index: s32) -> s32;
+  export selftest: func() -> s32;
+}

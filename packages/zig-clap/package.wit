@@ -1,0 +1,7 @@
+package wisp:zig-clap@0.12.0;
+world zig-clap {
+  /// Parse argv without an executable name. Supports -h/--help, repeated
+  /// -v/--verbose, -n/--count i32, --name string and positional strings.
+  /// Returns JSON fields help, verbose, count, name, positionals, or error.
+  export parse: func(argv: list<string>) -> string;
+}

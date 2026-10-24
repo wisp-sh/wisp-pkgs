@@ -1,0 +1,74 @@
+--- a/clap.zig
++++ b/clap.zig
+@@ -143,6 +143,7 @@
+     var list = std.ArrayList(Param(Help)){
+         .items = slice[0..0],
+         .capacity = slice.len,
++        .pointer_stability = .{},
+     };
+ 
+     try parseParamsIntoArrayListEx(null_allocator.allocator(), &list, str, end);
+@@ -831,13 +832,13 @@
+     // We are done parsing, but our arguments are stored in lists, and not slices. Map the list
+     // fields to slices and return that.
+     var result_args = Arguments(Id, params, value_parsers, .slice){};
+-    inline for (std.meta.fields(@TypeOf(arguments))) |field| {
+-        switch (@typeInfo(field.type)) {
++    inline for (comptime std.meta.fieldNames(@TypeOf(arguments))) |field_name| {
++        switch (@typeInfo(@TypeOf(@field(arguments, field_name)))) {
+             .@"struct" => {
+-                const slice = try @field(arguments, field.name).toOwnedSlice(allocator);
+-                @field(result_args, field.name) = slice;
++                const slice = try @field(arguments, field_name).toOwnedSlice(allocator);
++                @field(result_args, field_name) = slice;
+             },
+-            else => @field(result_args, field.name) = @field(arguments, field.name),
++            else => @field(result_args, field_name) = @field(arguments, field_name),
+         }
+     }
+ 
+@@ -987,11 +988,11 @@
+ /// Deinitializes a struct of type `Argument`. Since the `Argument` type is generated, and we
+ /// cannot add the deinit declaration to it, we declare it here instead.
+ fn deinitArgs(arguments: anytype, allocator: std.mem.Allocator) void {
+-    inline for (@typeInfo(@TypeOf(arguments.*)).@"struct".fields) |field| {
+-        switch (@typeInfo(field.type)) {
++    inline for (comptime std.meta.fieldNames(@TypeOf(arguments.*))) |field_name| {
++        switch (@typeInfo(@TypeOf(@field(arguments.*, field_name)))) {
+             .int, .optional => {},
+-            .@"struct" => @field(arguments, field.name).deinit(allocator),
+-            else => allocator.free(@field(arguments, field.name)),
++            .@"struct" => @field(arguments, field_name).deinit(allocator),
++            else => allocator.free(@field(arguments, field_name)),
+         }
+     }
+ }
+@@ -1017,7 +1018,7 @@
+ 
+     var field_names: [fields_len][]const u8 = undefined;
+     var field_types: [fields_len]type = undefined;
+-    var field_attrs: [fields_len]std.builtin.Type.StructField.Attributes = undefined;
++    var field_attrs: [fields_len]std.lang.Type.Struct.FieldAttributes = undefined;
+     var i: usize = 0;
+     for (params) |param| {
+         const longest = param.names.longest();
+@@ -1248,7 +1249,7 @@
+     );
+ 
+     var iter = args.SliceIterator{
+-        .args = &(.{"-" ++ ("a" ** 300)}),
++        .args = &(.{"-" ++ @as([300]u8, @splat('a'))}),
+     };
+ 
+     // This just needs to not crash
+--- a/clap/codepoint_counting_writer.zig
++++ b/clap/codepoint_counting_writer.zig
+@@ -73,7 +73,7 @@
+     var discarding = std.Io.Writer.Discarding.init(&.{});
+     var counting_stream = CodepointCountingWriter.init(&discarding.writer);
+ 
+-    const utf8_text = "blåhaj" ** 100;
++    const utf8_text = @as([700]u8, @bitCast(@as([100][7]u8, @splat("blåhaj".*))));
+     counting_stream.interface.writeAll(utf8_text) catch unreachable;
+     const expected_count = try std.unicode.utf8CountCodepoints(utf8_text);
+     try testing.expectEqual(expected_count, counting_stream.codepoints_written);

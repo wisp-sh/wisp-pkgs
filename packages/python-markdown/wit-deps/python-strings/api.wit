@@ -1,0 +1,6 @@
+package wisp:python-strings@0.1.0;
+interface api {
+  validate: func() -> result<_, string>;
+  transform: func(text: string) -> result<string, string>;
+  runtime-info: func() -> string;
+}

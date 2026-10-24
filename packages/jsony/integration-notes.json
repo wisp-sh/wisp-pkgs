@@ -1,0 +1,18 @@
+{
+  "name": "jsony",
+  "runner": "packages/jsony/build.py",
+  "output": "out/round2/jsony",
+  "status": "passed",
+  "report": "/home/luap/.t3/projects/wisp-pkgs/out/round2/jsony/report.json",
+  "notes": [
+    "PASSED: public roundtrip(input: string) and typed-roundtrip(input: string) accept caller supplied JSON. Typed record schema and limits are documented in README.md.",
+    "Unmodified upstream jsony 1.1.6 compiled by Wasmtime-hosted Nim 2.2.12 frontend and guest C compiler/linker. Explicit library search paths support upstream legacy imports.",
+    "Unicode, typed records, error recovery and 600 repeated Node calls passed; retained core-ABI regression covers 360 further calls. npm and Rust archives validated with bundled notices.",
+    "Persistent canonical allocator and per-call Nim allocations are separate. Host Cargo/npm only create archives through restricted offline proxies."
+  ],
+  "compilerFiles": [
+    "nim/compile.py",
+    "nim/README.md"
+  ],
+  "requestedRootChanges": []
+}

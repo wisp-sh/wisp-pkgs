@@ -1,0 +1,18 @@
+--- javascript/toolchain.py.before
++++ javascript/toolchain.py
+@@ -71,13 +71,13 @@
+ 
+ 
+ def run_guest(arguments, *, mounts=(), timeout=120, capture=True):
+-    command = [str(wasmtime_path()), "run", "-C", "cache=y"]
++    command = [str(wasmtime_path()), "run", "-C", "cache=y", "-O", "opt-level=0", "-C", "parallel-compilation=n"]
+     for host, guest in mounts:
+         command += ["--dir", f"{Path(host).resolve()}::{guest}"]
+     command += [str(value) for value in arguments]
+     result = subprocess.run(command, text=True, stdout=subprocess.PIPE if capture else None,
+                             stderr=subprocess.PIPE if capture else None, timeout=timeout,
+-                            env={**os.environ, "RAYON_NUM_THREADS": "2", "TOKIO_WORKER_THREADS": "2"})
++                            env={**os.environ, "RAYON_NUM_THREADS": "1", "TOKIO_WORKER_THREADS": "1"})
+     if result.returncode:
+         diagnostic = (result.stderr or result.stdout or "").strip()
+         raise ValueError(f"Wasm compiler failed ({result.returncode}): {diagnostic}")

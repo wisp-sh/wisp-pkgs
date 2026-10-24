@@ -1,0 +1,10 @@
+package wisp:sqlite@3.54.0;
+
+world sqlite {
+  /// Execute a SQL script in a fresh in-memory database. Return JSON rows and changes,
+  /// or an error property. TEXT and numbers are strings; NULL is null. BLOBs
+  /// are {"blob":"lowercase hex"}. Preserve NUL and replace invalid UTF-8 bytes.
+  export query: func(sql: string) -> string;
+  /// Create a table, insert two rows, and return their sum. Used for packaging checks.
+  export smoke: func() -> s32;
+}

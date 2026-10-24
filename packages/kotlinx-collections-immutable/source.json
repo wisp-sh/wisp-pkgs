@@ -1,0 +1,9 @@
+{
+  "name": "kotlinx-collections-immutable",
+  "version": "0.3.8",
+  "ref": "v0.3.8",
+  "repository": "https://github.com/Kotlin/kotlinx.collections.immutable",
+  "url": "https://codeload.github.com/Kotlin/kotlinx.collections.immutable/tar.gz/v0.3.8",
+  "archive": "source.tar.gz",
+  "sha256": "99076ffbb33c6f3026dae307f427ea755d4c2f14aa464263e6248ad0ee6b921a"
+}

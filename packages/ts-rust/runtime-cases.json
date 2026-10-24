@@ -1,0 +1,131 @@
+[
+  {
+    "name": "clean-strict",
+    "request": {
+      "cwd": "/p",
+      "args": ["--strict", "--noEmit", "--types", "", "--lib", "es2022", "a.ts"],
+      "files": {"/p/a.ts": "export function lengthOf(value: string): number { return value.length; }\nexport const size: number = lengthOf('hello');\n"},
+      "diagnostics": "json",
+      "caseSensitive": true
+    },
+    "expect": {"exitCode": 0, "diagnosticCodes": [], "stdout": "", "stderr": "", "emittedFiles": {}}
+  },
+  {
+    "name": "assignment-error-json",
+    "request": {
+      "cwd": "/p",
+      "args": ["--strict", "--noEmit", "--types", "", "--lib", "es2022", "a.ts"],
+      "files": {"/p/a.ts": "export const n: number = 'one';\n"},
+      "diagnostics": "json"
+    },
+    "expect": {
+      "exitCode": 2,
+      "diagnosticCodes": [2322],
+      "diagnosticPositions": [{"fileName": "/p/a.ts", "code": 2322, "category": 1, "pos": 13, "end": 14, "startPosition": {"line": 0, "character": 13}, "endPosition": {"line": 0, "character": 14}}],
+      "stdout": "", "stderr": "", "emittedFiles": {}
+    }
+  },
+  {
+    "name": "astral-utf16-json",
+    "request": {
+      "cwd": "/p",
+      "args": ["--strict", "--noEmit", "--types", "", "--lib", "es2022", "a.ts"],
+      "files": {"/p/a.ts": "/*😀*/export const n: number = \"x\";\r\n"},
+      "diagnostics": "json"
+    },
+    "expect": {
+      "exitCode": 2,
+      "diagnosticCodes": [2322],
+      "diagnosticPositions": [{"fileName": "/p/a.ts", "code": 2322, "category": 1, "pos": 19, "end": 20, "startPosition": {"line": 0, "character": 19}, "endPosition": {"line": 0, "character": 20}}],
+      "stdout": "", "stderr": "", "emittedFiles": {}
+    }
+  },
+  {
+    "name": "multifile-declaration-emit",
+    "request": {
+      "cwd": "/p",
+      "args": ["-p", "tsconfig.json"],
+      "files": {
+        "/p/tsconfig.json": "{\"compilerOptions\":{\"strict\":true,\"target\":\"es2022\",\"module\":\"esnext\",\"moduleResolution\":\"bundler\",\"types\":[],\"outDir\":\"out\",\"declaration\":true},\"files\":[\"a.ts\",\"b.ts\"]}",
+        "/p/a.ts": "export const answer: number = 42;\n",
+        "/p/b.ts": "import { answer } from './a';\nexport const doubled: number = answer * 2;\n"
+      },
+      "diagnostics": "json"
+    },
+    "expect": {
+      "exitCode": 0, "diagnosticCodes": [], "stdout": "", "stderr": "",
+      "emittedFiles": {
+        "/p/out/a.js": "export const answer = 42;\n",
+        "/p/out/a.d.ts": "export declare const answer: number;\n",
+        "/p/out/b.js": "import { answer } from './a';\nexport const doubled = answer * 2;\n",
+        "/p/out/b.d.ts": "export declare const doubled: number;\n"
+      }
+    }
+  },
+  {
+    "name": "bundled-dom-libs",
+    "request": {
+      "cwd": "/",
+      "args": ["--noEmit", "--lib", "es2022,dom", "--strict", "--types", "", "/m.ts"],
+      "files": {"/m.ts": "const el: HTMLElement | null = document.querySelector('div');\nexport const tag = el?.tagName;\n"},
+      "diagnostics": "json"
+    },
+    "expect": {"exitCode": 0, "diagnosticCodes": [], "stdout": "", "stderr": "", "emittedFiles": {}}
+  },
+  {
+    "name": "missing-project-json",
+    "request": {"cwd": "/p", "args": ["-p", "/p/missing.json"], "files": {"/p/a.ts": "export {};\n"}, "diagnostics": "json"},
+    "expect": {
+      "exitCode": 1, "diagnosticCodes": [5058],
+      "diagnosticPositions": [{"code": 5058, "category": 1, "pos": -1, "end": -1}],
+      "stdout": "", "stderr": "", "emittedFiles": {}
+    }
+  },
+  {
+    "name": "emit-bom",
+    "request": {
+      "cwd": "/b",
+      "args": ["--emitBOM", "--declaration", "--outDir", "out", "--types", "", "a.ts"],
+      "files": {"/b/a.ts": "export const n = 1;\n"},
+      "diagnostics": "json"
+    },
+    "expect": {
+      "exitCode": 0, "diagnosticCodes": [], "stdout": "", "stderr": "",
+      "emittedFiles": {"/b/out/a.js": "\ufeffexport const n = 1;\n", "/b/out/a.d.ts": "\ufeffexport declare const n = 1;\n"}
+    }
+  },
+  {
+    "name": "unsupported-watch",
+    "request": {"cwd": "/p", "args": ["--watch", "a.ts"], "files": {"/p/a.ts": "export {};\n"}, "diagnostics": "json"},
+    "expect": {"exitCode": 1, "diagnosticCodes": [], "stdout": "", "stderr": "error: --watch is not supported by the wasm build\n", "emittedFiles": {}}
+  },
+  {
+    "name": "unsupported-response-watch",
+    "request": {"cwd": "/p", "args": ["@args.txt", "a.ts"], "files": {"/p/a.ts": "export {};\n", "/p/args.txt": "--watch\n"}, "diagnostics": "json"},
+    "expect": {"exitCode": 1, "diagnosticCodes": [], "stdout": "", "stderr": "error: --watch is not supported by the wasm build\n", "emittedFiles": {}}
+  },
+  {
+    "name": "unsupported-json-build",
+    "request": {"cwd": "/p", "args": ["-b"], "files": {"/p/tsconfig.json": "{\"files\":[\"a.ts\"]}", "/p/a.ts": "export {};\n"}, "diagnostics": "json"},
+    "expect": {"exitCode": 1, "diagnosticCodes": [], "stdout": "", "stderr": "error: diagnostics as JSON are not supported with --build\n", "emittedFiles": {}}
+  },
+  {
+    "name": "diagnostics-and-emit",
+    "request": {
+      "cwd": "/p",
+      "args": ["-p", "tsconfig.json"],
+      "files": {
+        "/p/tsconfig.json": "{\"compilerOptions\":{\"strict\":true,\"target\":\"es2022\",\"module\":\"esnext\",\"types\":[],\"outDir\":\"out\",\"declaration\":true},\"files\":[\"a.ts\"]}",
+        "/p/a.ts": "const x: number = \"hello\";\nexport function f(a: string) { return a.length; }\nf(1);\n"
+      },
+      "diagnostics": "text",
+      "env": {"NO_COLOR": "1"}
+    },
+    "expect": {
+      "exitCode": 2,
+      "stdout": "a.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'.\na.ts(3,3): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.\n",
+      "stderr": "",
+      "emittedFiles": {"/p/out/a.js": "const x = \"hello\";\nexport function f(a) { return a.length; }\nf(1);\n", "/p/out/a.d.ts": "export declare function f(a: string): number;\n"}
+    }
+  }
+]

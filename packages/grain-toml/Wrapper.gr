@@ -1,0 +1,57 @@
+module Wrapper
+from "./Toml.gr" include Toml
+use Toml.{ type Toml }
+from "./ScalarText.gr" include ScalarText
+from "json" include Json
+use Json.{ type Json }
+from "list" include List
+from "runtime/unsafe/wasmi32" include WasmI32
+from "runtime/numbers" include Numbers
+
+let rec toJson = (value: Toml) => match (value) {
+  TomlTable(items) => JsonObject(List.map(((key, v)) => (key, toJson(v)), items)),
+  TomlArray(items) => JsonArray(List.map(item => toJson(item), items)),
+  TomlString(s) => JsonString(s),
+  TomlInt(n) => JsonNumber(n),
+  TomlFloat(n) => JsonNumber(n),
+  TomlBool(b) => JsonBoolean(b),
+  TomlDateTime(s) => JsonString(s),
+  TomlDateTimeLocal(s) => JsonString(s),
+  TomlDateLocal(s) => JsonString(s),
+  TomlTimeLocal(s) => JsonString(s),
+}
+@unsafe
+provide let reset = () => ScalarText.reset()
+@unsafe
+provide let push = (cp: WasmI32) => ScalarText.push(cp)
+@unsafe
+provide let length = () => ScalarText.length()
+@unsafe
+provide let codepoint = (index: WasmI32) => ScalarText.codepoint(index)
+@unsafe
+provide let parse = () => {
+  match (Toml.fromString(ScalarText.text())) {
+    Err(error) => { ScalarText.result(toString(error)); -1n },
+    Ok(tree) => {
+      match (Json.toString(toJson(tree))) {
+        Err(error) => { ScalarText.result(toString(error)); -2n },
+        Ok(json) => {
+          ScalarText.result(json)
+          match (tree) {
+            TomlTable(items) => Numbers.coerceNumberToWasmI32(List.length(items)),
+            _ => 0n,
+          }
+        },
+      }
+    },
+  }
+}
+@unsafe
+provide let selftest = () => {
+  assert toJson(TomlArray([TomlInt(1), TomlInt(2)])) == JsonArray([JsonNumber(1), JsonNumber(2)])
+  assert Toml.fromString("a = [1,2]\n") == Ok(TomlTable([("a", TomlArray([TomlInt(1), TomlInt(2)]))]))
+  assert Toml.fromString("a = [true, false]\n") == Ok(TomlTable([("a", TomlArray([TomlBool(true), TomlBool(false)]))]))
+  assert Toml.fromString("name = 'λ 世界 🌾'\n[owner]\nage = 42\n") == Ok(TomlTable([("name", TomlString("λ 世界 🌾")), ("owner", TomlTable([("age", TomlInt(42))]))]))
+  assert match (Toml.fromString("a = [")) { Err(_) => true, _ => false }
+  1n
+}

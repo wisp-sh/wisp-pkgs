@@ -1,0 +1,19 @@
+{
+  "name": "jsoup",
+  "version": "1.17.2",
+  "ref": "jsoup-1.17.2",
+  "repository": "https://github.com/jhy/jsoup",
+  "url": "https://codeload.github.com/jhy/jsoup/tar.gz/jsoup-1.17.2",
+  "archive": "source.tar.gz",
+  "sha256": "239cd5fcb5dc2c53bd099849337b34acd63f8c942cc2dc5048551e5dd9a58b68",
+  "dependencies": [
+    {
+      "name": "jspecify",
+      "version": "0.3.0",
+      "archive": "jspecify-0.3.0-sources.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jspecify/jspecify/0.3.0/jspecify-0.3.0-sources.jar",
+      "sha256": "7c66077951afbdd89e76c11f75c81ed4deaba831994ca8f6a3648c4c89c5054b",
+      "scope": "nullability annotation sources"
+    }
+  ]
+}

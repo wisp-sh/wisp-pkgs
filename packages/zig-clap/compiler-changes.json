@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "path": "/home/luap/vise-buildtools/zig/compile.py",
+      "sha256": "ded419d7989ef3c374882cf864e7c9406540149128581df8c6fe7b8de0bf7d30",
+      "bytes": 8971
+    },
+    {
+      "path": "/home/luap/vise-buildtools/zig/memory.c",
+      "sha256": "47021f345da451fde443a24c83b993a8c20f0a7981dbfde19d502053f8421336",
+      "bytes": 1470
+    },
+    {
+      "path": "/home/luap/vise-buildtools/zig/README.md",
+      "sha256": "ea5907d75d06d0ff518a3d70b203f8effdc0152a87a20b0765c2771a3c2735a5",
+      "bytes": 6562
+    },
+    {
+      "path": "/home/luap/vise-buildtools/zig/licenses/Wisp-memory-runtime-LICENSE.txt",
+      "sha256": "bd96707444c1cdf1b41de21a5db2cdb173eb00ea87312bb7fbe0a0b9b350bb8a",
+      "bytes": 1074
+    }
+  ],
+  "installedDistributionModified": false,
+  "sourcePatchSha256": "e3dc90b670b85329280a475b0724432204612d900f0135e043cfc2ba79375a53"
+}

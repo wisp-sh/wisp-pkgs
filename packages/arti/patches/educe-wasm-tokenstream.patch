@@ -1,0 +1,10 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1684,5 +1684,5 @@
+ 
+ #[proc_macro_derive(Educe, attributes(educe))]
+ pub fn educe_derive(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
+-    derive_input_handler(syn::parse(input).unwrap()).into()
+-}
++    derive_input_handler(syn::parse2(input.into()).unwrap()).into()
++}

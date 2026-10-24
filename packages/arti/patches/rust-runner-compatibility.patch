@@ -1,0 +1,256 @@
+--- a/rust/scripts/runner.py
++++ b/rust/scripts/runner.py
+@@ -42,7 +42,13 @@
+         return expression == target
+     values = {'target_arch': 'wasm32', 'target_os': 'unknown' if target == MACRO_TARGET else 'wasi',
+               'target_env': '' if target == MACRO_TARGET else 'p1', 'target_family': 'wasm',
+-              'target_pointer_width': '32', 'target_endian': 'little', 'target_vendor': 'unknown'}
++              'target_pointer_width': '32', 'target_endian': 'little', 'target_vendor': 'unknown',
++              'target_abi': '', 'panic': 'abort',
++              'target_has_atomic': {'8', '16', '32', '64', 'ptr'},
++              'target_has_atomic_primitive_alignment': {'8', '16', '32', '64', 'ptr'},
++              'target_feature': {'bulk-memory', 'multivalue', 'mutable-globals',
++                                 'nontrapping-fptoint', 'reference-types', 'sign-ext'}
++                                | ({'crt-static'} if target != MACRO_TARGET else set())}
+     body = expression[4:-1] if expression.endswith(')') else ''
+     tokens = re.findall(r'"(?:[^"\\]|\\.)*"|[A-Za-z_][A-Za-z_0-9]*|[(),=]', body)
+     if ''.join(tokens) != re.sub(r'\s+', '', body):
+@@ -76,12 +82,16 @@
+             raise BuildError('unsupported dependency target predicate: ' + expression)
+         if position < len(tokens) and tokens[position] == '=':
+             position += 1
+-            if position >= len(tokens) or not tokens[position].startswith('"') or name not in values:
++            if position >= len(tokens) or not tokens[position].startswith('"'):
+                 raise BuildError('unsupported dependency target predicate: ' + expression)
+             value = json.loads(tokens[position])
+             position += 1
+-            return values[name] == value
+-        if name in ('unix', 'windows'):
++            expected = values.get(name)
++            return value in expected if isinstance(expected, set) else expected == value
++        # Cargo target dependency predicates may include crate-specific cfgs
++        # such as tokio_unstable. They are unset unless explicitly enabled;
++        # this runner supplies no custom --cfg flags.
++        if re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', name):
+             return False
+         raise BuildError('unsupported dependency target predicate: ' + expression)
+ 
+@@ -93,7 +103,9 @@
+ 
+ def json_write(path: Path, value: object) -> None:
+     path.parent.mkdir(parents=True, exist_ok=True)
+-    path.write_text(json.dumps(value, indent=2) + '\n')
++    temporary = path.with_name(path.name + '.tmp')
++    temporary.write_text(json.dumps(value, indent=2) + '\n')
++    temporary.replace(path)
+ 
+ 
+ def verified_install() -> tuple[dict, Path]:
+@@ -151,7 +163,8 @@
+ 
+ def compiler_runtime_flags(manifest: dict) -> list[str]:
+     if manifest.get('compilerHost') == 'wasm32-wasip3':
+-        return ['-Sp3=y', '-Oopt-level=0', '-Oregalloc-algorithm=single-pass', '-Cinlining=n']
++        return ['-Sp3=y', '-Wmax-wasm-stack=16777216', '-Wasync-stack-size=33554432',
++                '-Oopt-level=0', '-Oregalloc-algorithm=single-pass', '-Cinlining=n']
+     return ['-Sthreads=y']
+ 
+ 
+@@ -248,13 +261,13 @@
+             raise BuildError('Wasmtime must be supplied by Wisp outside the Rust compiler package')
+         self.source_manifest = args.manifest_path.resolve()
+         self.out = args.out_dir.resolve()
+-        if self.out.exists() and any(p.name not in ('runner.stdout.log', 'runner.stderr.log') for p in self.out.iterdir()):
++        if not (getattr(args, 'resume', False) or getattr(args, 'recover_receipts', False)) and self.out.exists() and any(p.name not in ('runner.stdout.log', 'runner.stderr.log') for p in self.out.iterdir()):
+             raise BuildError(f'output directory must be fresh: {self.out}')
+         self.out.mkdir(parents=True, exist_ok=True)
+         self.libs = self.out / 'lib'
+-        self.libs.mkdir()
++        self.libs.mkdir(exist_ok=True)
+         self.temp = self.out / 'tmp'
+-        self.temp.mkdir()
++        self.temp.mkdir(exist_ok=True)
+         self.report = {'schemaVersion': 1, 'manifestPath': str(self.source_manifest),
+                        'target': args.target,
+                        'compiler': {'path': str(self.compiler), 'sha256': sha256(self.compiler), 'host': 'wasm'},
+@@ -268,8 +281,58 @@
+         self.unit_edges: dict[tuple[str, str], list[dict]] = {}
+         self.macro_artifacts: dict[Path, dict] = {}
+         self.compiling: set[object] = set()
++        self.replay_cursor = None
++        if getattr(args, 'resume', False) or getattr(args, 'recover_receipts', False):
++            previous = json.loads(args.report.read_text())
++            if (previous['manifestPath'] != str(self.source_manifest) or previous['target'] != args.target
++                    or previous['compiler'] != self.report['compiler']):
++                raise BuildError('resume build identity differs from existing receipt')
++            self.report = previous
++            self.report.pop('artifact', None)
++
++    def source_snapshot(self, metadata):
++        files = {}
++        for package in metadata['packages']:
++            root = Path(package['manifest_path']).parent
++            if package.get('source'):
++                self.verify_vendor(root)
++                files[str(root / '.cargo-checksum.json')] = sha256(root / '.cargo-checksum.json')
++            else:
++                for path in root.rglob('*'):
++                    if path.is_file() and not any(part in ('target', '.git') for part in path.relative_to(root).parts):
++                        files[str(path)] = sha256(path)
++        return files
+ 
+     def metadata(self) -> dict:
++        if getattr(self.args, 'resume', False) or getattr(self.args, 'recover_receipts', False):
++            metadata = json.loads((self.out / 'metadata.json').read_text())
++            snapshot = self.source_snapshot(metadata)
++            state = self.out / 'resume-state.json'
++            if getattr(self.args, 'recover_receipts', False):
++                if state.exists() and json.loads(state.read_text()) != {'sources': snapshot, 'metadataSha256': sha256(self.out / 'metadata.json')}:
++                    raise BuildError('recovery sources or metadata changed')
++                # Explicit local recovery trusts the already completed execution
++                # receipts, then seals their outputs and current verified sources.
++                for index, record in enumerate(self.report['executions']):
++                    argv = record['argv']
++                    if record['exitCode'] == 0 and '-o' in argv:
++                        output = Path(argv[argv.index('-o') + 1])
++                        if not output.is_file():
++                            raise BuildError('recovery output missing: ' + str(output))
++                        record.setdefault('outputSha256', sha256(output))
++                    if record.get('purpose') != 'metadata-query':
++                        for stream in ('stdout', 'stderr'):
++                            record.setdefault(stream + 'Sha256', sha256(self.out / 'logs' / f'{index:03}-{record["kind"]}.{stream}'))
++                    if record['kind'] == 'build-script':
++                        generated = Path(next(a.split('=', 1)[1] for a in argv if a.startswith('OUT_DIR=')))
++                        record.setdefault('generatedOutputs', {str(p): sha256(p) for p in generated.rglob('*') if p.is_file()})
++                json_write(state, {'sources': snapshot, 'metadataSha256': sha256(self.out / 'metadata.json')})
++                json_write(self.args.report, self.report)
++            saved = json.loads(state.read_text())
++            if saved != {'sources': snapshot, 'metadataSha256': sha256(self.out / 'metadata.json')}:
++                raise BuildError('resume sources or metadata changed; use a fresh output directory')
++            self.replay_cursor = sum(record.get('purpose') == 'metadata-query' for record in self.report['executions'])
++            return metadata
+         query_root = self.out / 'metadata-query'
+         query_root.mkdir()
+         context = query_root / 'context.json'
+@@ -301,7 +364,7 @@
+         # Cargo discovers config from cwd and CARGO_HOME, not --manifest-path.
+         # Keep project [env]/tool hooks out of this native metadata process.
+         # Sources and vendoring are selected through explicit arguments above.
+-        with tempfile.TemporaryDirectory(prefix='wisp-cargo-metadata-', dir='/tmp') as working:
++        with tempfile.TemporaryDirectory(prefix='wisp-cargo-metadata-', dir=self.temp) as working:
+             cargo_home = Path(working) / 'cargo-home'
+             cargo_home.mkdir()
+             environment['CARGO_HOME'] = str(cargo_home)
+@@ -323,6 +386,7 @@
+                 self.verify_vendor(path)
+                 self.report['dependencies'].append({'name': package['name'], 'version': package['version'], 'source': 'vendored'})
+         json_write(self.out / 'metadata.json', metadata)
++        json_write(self.out / 'resume-state.json', {'sources': self.source_snapshot(metadata), 'metadataSha256': sha256(self.out / 'metadata.json')})
+         return metadata
+ 
+     @staticmethod
+@@ -387,7 +451,8 @@
+                 continue
+             alias = declaration.get('rename') or declaration['name']
+             matches = [edge for edge in self.nodes[package['id']]['deps']
+-                       if edge['name'] == alias.replace('-', '_')
++                       if edge['name'] == (alias.replace('-', '_') if declaration.get('rename')
++                                           else self.library_target(self.packages[edge['pkg']])['name'].replace('-', '_'))
+                        and self.packages[edge['pkg']]['name'] == declaration['name']
+                        and any(entry['kind'] == kind and entry.get('target') == declaration['target']
+                                for entry in edge['dep_kinds'])]
+@@ -547,7 +612,7 @@
+     def execute(self, program: Path, argv: list[str], package: dict, kind: str,
+                 *, context: str = 'runtime') -> int:
+         source = Path(package['manifest_path']).parent.resolve()
+-        # The guest sees only project/dependency sources, sysroot, and this fresh output directory.
++        # The guest sees only project/dependency sources, sysroot, and the selected output directory.
+         mounts = {self.sysroot, self.out}
+         for item in self.packages.values():
+             mounts.add(Path(item['manifest_path']).parent.resolve())
+@@ -561,11 +626,11 @@
+         command += ['--dir', str(self.temp) + '::/', '--dir', str(source) + '::.']
+         environment = self.environment(package, context=context) if self.macros_enabled else self.environment(package)
+         environment['PWD'] = str(source)
+-        index = len(self.report['executions'])
++        index = self.replay_cursor if self.replay_cursor is not None else len(self.report['executions'])
+         trace = self.out / 'macro-traces' / f'{index:03}.jsonl'
+         if self.macros_enabled and kind == 'compiler':
+             trace.parent.mkdir(exist_ok=True)
+-            if trace.exists():
++            if trace.exists() and self.replay_cursor is None:
+                 raise BuildError('compiler macro trace must be fresh')
+             environment['WISP_WASM_PROC_MACRO_LOG'] = str(trace)
+             # The stable release needs the port's experimental macro loader flag.
+@@ -573,13 +638,44 @@
+         for name, value in sorted(environment.items()):
+             command += ['--env', name + '=' + value]
+         command += [str(program), *argv]
++        if self.replay_cursor is not None:
++            previous = self.report['executions']
++            if index < len(previous):
++                record = previous[index]
++                output = Path(argv[argv.index('-o') + 1]) if '-o' in argv else None
++                valid_logs = all(record.get(stream + 'Sha256') == sha256(self.out / 'logs' / f'{index:03}-{kind}.{stream}')
++                                 for stream in ('stdout', 'stderr'))
++                valid_generated = True
++                if kind == 'build-script':
++                    generated = Path(environment['OUT_DIR'])
++                    valid_generated = record.get('generatedOutputs') == {str(p): sha256(p) for p in generated.rglob('*') if p.is_file()}
++                valid_output = output is None or (output.is_file() and record.get('outputSha256') == sha256(output))
++                if (record['argv'] == command and record['exitCode'] == 0
++                        and record['sha256'] == sha256(program) and valid_output and valid_logs and valid_generated):
++                    if kind == 'compiler' and self.macros_enabled:
++                        self.macro_trace(trace, index)
++                    if kind == 'build-script':
++                        stdout = (self.out / 'logs' / f'{index:03}-{kind}.stdout').read_text()
++                        self.script_flags[self.unit_id(package, context)], self.script_env[self.unit_id(package, context)] = parse_directives(stdout)
++                    self.replay_cursor += 1
++                    return index
++                del previous[index:]
++            self.replay_cursor = None
++            trace.unlink(missing_ok=True)
+         process = subprocess.run(command, cwd=source, text=True, capture_output=True, timeout=self.args.timeout)
+         record = {'kind': kind, 'program': str(program), 'sha256': sha256(program), 'argv': command,
+                   'cwd': str(source), 'exitCode': process.returncode}
++        if process.returncode == 0 and '-o' in argv:
++            record['outputSha256'] = sha256(Path(argv[argv.index('-o') + 1]))
+         logs = self.out / 'logs'
+         logs.mkdir(exist_ok=True)
+         (logs / f'{index:03}-{kind}.stdout').write_text(process.stdout)
+         (logs / f'{index:03}-{kind}.stderr').write_text(process.stderr)
++        for stream in ('stdout', 'stderr'):
++            record[stream + 'Sha256'] = sha256(logs / f'{index:03}-{kind}.{stream}')
++        if kind == 'build-script':
++            generated = Path(environment['OUT_DIR'])
++            record['generatedOutputs'] = {str(p): sha256(p) for p in generated.rglob('*') if p.is_file()}
+         self.report['executions'].append(record)
+         json_write(self.args.report.resolve(), self.report)
+         if process.returncode:
+@@ -647,7 +743,7 @@
+             index = self.execute(binary, [], package, 'build-script', context=context)
+             self.report['buildScripts'].append({'package': package['name'], 'program': str(binary),
+                                                'sha256': sha256(binary), 'execution': index,
+-                                               'target': self.target_for(context)})
++                                               'target': self.args.target})
+ 
+     def compile_library(self, package_id: str, *, context: str = 'runtime') -> Path:
+         package = self.packages[package_id]
+@@ -688,6 +784,8 @@
+ 
+     def build(self) -> None:
+         metadata = self.metadata()
++        self.report['buildScripts'] = []
++        self.report['proceduralMacros'] = []
+         self.packages = {package['id']: package for package in metadata['packages']}
+         self.nodes = {node['id']: node for node in metadata['resolve']['nodes']}
+         root_id = metadata['resolve']['root']
+@@ -746,6 +844,8 @@
+     build.add_argument('--target', default='wasm32-wasip1', choices=['wasm32-wasip1'])
+     build.add_argument('--out-dir', required=True, type=Path)
+     build.add_argument('--report', required=True, type=Path)
++    build.add_argument('--resume', action='store_true', help='reuse checked receipts with unchanged sources')
++    build.add_argument('--recover-receipts', action='store_true', help='trust and seal local receipts created before resume support')
+     build.add_argument('--offline', action='store_true', required=True)
+     build.add_argument('--vendor-dir', type=Path)
+     build.add_argument('--wasmtime')

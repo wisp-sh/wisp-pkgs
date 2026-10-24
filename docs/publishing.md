@@ -76,3 +76,13 @@ python3 cpdf/prepare_ci.py --out /path/to/fresh/upload-directory
 Set `WISP_WORKER` to a matching current Wisp worker, or configure the
 exception-capable Wasmtime host described in [CPDF's README](../cpdf/README.md).
 No local verification step publishes to the server.
+
+## Recovered library recipes
+
+The recipes under `packages/` are included with their source pins, notices,
+patches, local packaging runner and historical reports. See [package support](recovered-packages.md).
+The CPDF workflow does not publish these ZIP bundles, generated Component
+libraries, npm/Rust packages or the ts-rust core Wasm package. The command upload
+endpoint accepts corresponding source and WASI command archives, so these
+library formats need a separate workflow and compatible server admission path.
+No release tag for a recovered recipe currently triggers a server upload.

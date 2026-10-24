@@ -1,0 +1,18 @@
+--- a/javascript/checksums/wasm-tools.json
++++ b/javascript/checksums/wasm-tools.json
+@@ -17,12 +17,12 @@
+   },
+   "files": {
+     ".toolchains/wasm/componentize.wasm": {
+-      "bytes": 3467666,
+-      "sha256": "566a3804eaceeb7685b2f5a0ac36b102edd186a04aca5f5f88114417f19cd713"
++      "bytes": 3469858,
++      "sha256": "b79b19bdb0a4a9109994ea78c0468f981af3e09cd34884be0d5c5cc2c13d8fb5"
+     },
+     ".toolchains/wasm/esbuild.wasm": {
+       "bytes": 15269983,
+-      "sha256": "7120f5afcf76a1484002372683a6576701d9e96ec463557988b5ec5f1b1a4991"
++      "sha256": "7de668457602ff90e42cae68aca3da7d59ec5770c3ef30ac1f5cacbb49f88154"
+     },
+     ".toolchains/runtimes/runtime-sync.wasm": {
+       "bytes": 1497910,

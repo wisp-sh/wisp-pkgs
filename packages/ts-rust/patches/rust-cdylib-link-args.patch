@@ -1,0 +1,41 @@
+--- a/scripts/runner.py
++++ b/scripts/runner.py
+@@ -168,7 +168,7 @@
+     return ['-Sthreads=y']
+ 
+ 
+-def parse_directives(stdout: str) -> tuple[list[str], dict[str, str]]:
++def parse_directives(stdout: str, *, cdylib: bool = False) -> tuple[list[str], dict[str, str]]:
+     flags: list[str] = []
+     environment: dict[str, str] = {}
+     for line in stdout.splitlines():
+@@ -182,6 +182,11 @@
+             flags += ['--cfg', value]
+         elif key == 'rustc-check-cfg':
+             flags += ['--check-cfg', value]
++        elif key in ('rustc-cdylib-link-arg', 'rustc-link-arg-cdylib'):
++            if not value or '\x00' in value:
++                raise BuildError(f'invalid cdylib link argument: {line}')
++            if cdylib:
++                flags += ['-C', 'link-arg=' + value]
+         elif key == 'rustc-env':
+             name, equal, content = value.partition('=')
+             if not equal or not name or '\x00' in value:
+@@ -656,7 +661,7 @@
+                         self.macro_trace(trace, index)
+                     if kind == 'build-script':
+                         stdout = (self.out / 'logs' / f'{index:03}-{kind}.stdout').read_text()
+-                        self.script_flags[self.unit_id(package, context)], self.script_env[self.unit_id(package, context)] = parse_directives(stdout)
++                        self.script_flags[self.unit_id(package, context)], self.script_env[self.unit_id(package, context)] = parse_directives(stdout, cdylib=package['id'] == self.root_id and self.args.crate_type == 'cdylib')
+                     self.replay_cursor += 1
+                     return index
+                 del previous[index:]
+@@ -683,7 +688,7 @@
+         if self.macros_enabled and kind == 'compiler':
+             self.macro_trace(trace, index)
+         if kind == 'build-script':
+-            self.script_flags[self.unit_id(package, context)], self.script_env[self.unit_id(package, context)] = parse_directives(process.stdout)
++            self.script_flags[self.unit_id(package, context)], self.script_env[self.unit_id(package, context)] = parse_directives(process.stdout, cdylib=package['id'] == self.root_id and self.args.crate_type == 'cdylib')
+         return index
+ 
+     def dependency_flags(self, package: dict, *, build: bool = False,

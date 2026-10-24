@@ -1,0 +1,16 @@
+{
+  "name": "as-bignum",
+  "runner": "packages/as-bignum/build.py",
+  "out": "out/round2/as-bignum",
+  "publicApi": "caller-supplied u64 limbs for full-width u128 arithmetic, checked u128 arithmetic and decimal string conversion",
+  "compilerChanges": [
+    "assemblyscript/src/runtime.py sets Cranelift opt-level none and matches upstream incremental GC shadow-stack default via setStackSize(32768)"
+  ],
+  "sharedFilesModified": [],
+  "regression": "old Component trapped during repeated decimal conversions because managed locals were not rooted; retained failure, exact source and fresh-instance diagnostics",
+  "status": "passed",
+  "componentSha256": "af25cfca616d05c42d8321ca0e148de1dd2d41f7fe9db473baf88e73020ea416",
+  "repeatedNodeCalls": 100,
+  "referenceComparisons": 500,
+  "archiveNoticeChecks": true
+}

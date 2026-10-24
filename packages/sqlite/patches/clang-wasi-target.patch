@@ -1,0 +1,105 @@
+--- a/clang/src/clang_wasm_main.cpp
++++ b/clang/src/clang_wasm_main.cpp
+@@ -23,6 +23,9 @@
+   const char *output = nullptr;
+   const char *optimization = "-O0";
+   std::vector<const char *> includes;
++  std::vector<const char *> definitions;
++  const char *standard = nullptr;
++  std::string sysroot;
+   for (int i = 1; i < argc; ++i) {
+     llvm::StringRef arg(argv[i]);
+     if (arg == "-o" && i + 1 < argc) {
+@@ -33,6 +36,14 @@
+       includes.push_back(argv[++i]);
+     } else if (arg.starts_with("-I") && arg.size() > 2) {
+       includes.push_back(argv[i] + 2);
++    } else if (arg == "-D" && i + 1 < argc) {
++      definitions.push_back(argv[++i]);
++    } else if (arg.starts_with("-D") && arg.size() > 2) {
++      definitions.push_back(argv[i] + 2);
++    } else if (arg.starts_with("-std=")) {
++      standard = argv[i];
++    } else if (arg == "--wasi-sysroot" && i + 1 < argc) {
++      sysroot = argv[++i];
+     } else if (!arg.starts_with("-") && !input) {
+       input = argv[i];
+     } else {
+@@ -41,7 +52,7 @@
+     }
+   }
+   if (!input || !output) {
+-    llvm::errs() << "usage: clang-wasm input.cpp -o output.wasm [-O0|-O1] [-I dir]\n";
++    llvm::errs() << "usage: clang-wasm input.cpp -o output.wasm [-O0|-O1] [-I dir] [-D name[=value]] [-std=standard] [--wasi-sysroot dir]\n";
+     return 2;
+   }
+ 
+@@ -52,9 +63,27 @@
+   const std::string object = std::string(output) + ".o";
+   const bool isC = llvm::StringRef(input).ends_with(".c");
+   std::vector<const char *> args = {
+-      "-triple", "wasm32-unknown-unknown", "-emit-obj", "-x",
++      "-triple", sysroot.empty() ? "wasm32-unknown-unknown" : "wasm32-wasip1", "-emit-obj", "-x",
+       isC ? "c" : "c++", "-ffreestanding", "-nostdsysteminc",
+       "-nobuiltininc", "-fno-rtti", "-fno-threadsafe-statics", optimization, "-o", object.c_str()};
++  const std::string targetIncludes = sysroot + "/include/wasm32-wasip1";
++  const std::string commonIncludes = sysroot + "/include";
++  const std::string cppIncludes = sysroot + "/include/wasm32-wasip1/noeh/c++/v1";
++  if (!sysroot.empty()) {
++    if (!isC) {
++      args.push_back("-isystem");
++      args.push_back(cppIncludes.c_str());
++    }
++    args.push_back("-isystem");
++    args.push_back(targetIncludes.c_str());
++    args.push_back("-isystem");
++    args.push_back(commonIncludes.c_str());
++  }
++  if (standard) args.push_back(standard);
++  for (const char *definition : definitions) {
++    args.push_back("-D");
++    args.push_back(definition);
++  }
+   for (const char *include : includes) {
+     args.push_back("-I");
+     args.push_back(include);
+@@ -77,8 +106,22 @@
+     return 1;
+   llvm::errs() << "clang-wasm: codegen-complete\n";
+ 
+-  const char *linkArgs[] = {"wasm-ld", "--no-entry", "--export-all",
+-                            object.c_str(), "-o", output};
++  std::vector<std::string> linkStorage = {"wasm-ld", "--no-entry", "--export-all",
++                                         object, "-o", output};
++  if (!sysroot.empty()) {
++    const std::string library = sysroot + "/lib/wasm32-wasip1";
++    linkStorage.push_back(library + "/crt1-reactor.o");
++    linkStorage.push_back("-L" + library);
++    if (!isC) {
++      linkStorage.push_back("-L" + library + "/noeh");
++      linkStorage.push_back("-lc++");
++      linkStorage.push_back("-lc++abi");
++    }
++    linkStorage.push_back("-lc");
++    linkStorage.push_back(sysroot + "/../../lib/clang/23/lib/wasm32-unknown-wasip1/libclang_rt.builtins.a");
++  }
++  std::vector<const char *> linkArgs;
++  for (const auto &argument : linkStorage) linkArgs.push_back(argument.c_str());
+   const lld::DriverDef wasmDriver = {lld::Wasm, &lld::wasm::link};
+   const lld::Result result =
+       lld::lldMain(linkArgs, llvm::outs(), llvm::errs(), {wasmDriver});
+--- a/clang/README.md
++++ b/clang/README.md
+@@ -47,3 +47,12 @@
+ [DRIVERLESS.md](DRIVERLESS.md) contains the compiler API choices and historical
+ size measurements. Those historical monolithic component sizes describe the
+ previous build; current runtime sizes come from the package inventory.
++
++For libc-backed library reactors, `--wasi-sysroot DIR` opts into the fixed
++`wasm32-wasip1` application target. It uses the sysroot's target headers,
++`crt1-reactor.o`, libc and compiler builtins; C++ also uses the SDK's no-exceptions
++libc++ and libc++abi. `DIR` must be a WASI SDK 34.0 `share/wasi-sysroot` directory
++with the SDK directory mounted in the compiler guest. `-Dname=value` and
++`-std=c++11` are accepted in both modes. Exceptions, RTTI, multiple input files
++and arbitrary target overrides remain unsupported. All application compilation
++and linking still run inside the Wasm compiler.

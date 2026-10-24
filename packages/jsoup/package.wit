@@ -1,0 +1,8 @@
+package wisp:jsoup@1.17.2;
+world library {
+  export reset: func(slot: s32) -> s32;
+  export push: func(slot: s32, code: s32) -> s32;
+  export select: func() -> s32;
+  export length: func() -> s32;
+  export codepoint: func(index: s32) -> s32;
+}

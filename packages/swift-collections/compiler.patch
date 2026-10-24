@@ -1,0 +1,1819 @@
+diff --git a/swift/README.md b/swift/README.md
+index 4e1d836..9499d02 100644
+--- a/swift/README.md
++++ b/swift/README.md
+@@ -59,3 +59,61 @@ optimizer passes. Macros are unavailable in this profile. The shipped SDK is the
+ upstream core SDK; additional SDK modules require matching prebuilt Swift 6.3.3
+ artifacts. Upstream licenses and port notices are retained in `dist/licenses`. The Wisp
+ loader and build scripts use the license in `LICENSE`.
++
++For source packages with many files, `--whole-module` compiles all inputs in one
++frontend invocation and links one object. Repeat `--define NAME` for conditional
++compilation flags, for example `--define COLLECTIONS_SINGLE_MODULE`. Both options
++are recorded in the build receipt. The default still compiles one primary file
++at a time. The application source files retain their original boundaries.
++
++Precompiled target dependencies can be passed with repeated
++`--module-search-path DIRECTORY` and `--link-object FILE` arguments. The runner
++stages them into its private build directory and records their checksums. These
++inputs must match the target Swift compiler and WASI SDK. This supports source
++package drivers that emit modules separately without SwiftPM.
++
++The Collections experiment adds opt-in host profiles selected by
++WISP_SWIFT_HOST_BACKEND. `winch-compatible` lowers bottom function nulls in
++element segments only. `winch-sharded` additionally attempts a Binaryen
++compiler-artifact split. `winch-original` uses the checksum-pinned cached
++original images. No profile rebuilds Swift from source. Their Collections
++builds were blocked by 2.0-2.3 GiB OOM kills on the constrained host and are not
++claimed as verified. multisplit.py uses the pinned native Binaryen bootstrap
++tools, only for compiler images, and must run under the caller's memory lock.
++precompile.py warms one compiler image in isolation under that same lock.
++
++`--minimal-imports` omits implicit concurrency and string-processing module
++imports for source packages that do not need them. Module search paths and
++linked target objects are recorded in receipts. Application compilation and
++linking still execute in Wasmtime in every profile.
++
++The `streamed` host profile uses a streaming compiler-image transform instead of
++Binaryen's in-memory IR. Prepare the exact LLVM frontend image explicitly:
++
++```sh
++python3 shard.py --input ../llvm/dist/swift-shared/swift-frontend-llvm.so.wasm \
++  --out /absolute/cache/frontend --shards 8 --name swift-frontend
++export WISP_SWIFT_HOST_BACKEND=streamed
++export WISP_SWIFT_SHARDS=/absolute/cache/frontend
++```
++
++Preparation uses an offline locked native Rust tool for compiler artifacts.
++Application execution only verifies the prepared files and runs Wasm compiler
++guests. It never builds or transforms an image implicitly. The host loads the
++original primary, shared global coordinator, all function shards, then the entry
++module. The linker continues to use its original backend.
++
++The eight derived frontend shards preserve all 146,227 original functions and
++share memory, globals and callback tables. The largest module is 16,807,404 bytes
++instead of 84,550,193 bytes. Aggregate module bytes increase to 95,132,364.
++Transformation peaked at 132,284 KiB RSS. These numbers describe preparation;
++compiler loading and application compilation need separate measurements.
++See `shard_tool/README.md` for supported layouts and differential fixture results.
++
++`WISP_SWIFT_CACHE_CONFIG` accepts a Wasmtime cache configuration file to isolate
++cold and warm measurements. `WISP_SWIFT_PROFILE_LOG` enables JSONL module-loading
++and guest-execution measurements; `%p` in the path expands to the process ID.
++The loader maps source bytes during compilation to avoid two full Python copies.
++Run `precompile.py swift-frontend:state` or
++`precompile.py swift-frontend:shard-000` to warm an individual prepared module.
++Callers must hold the shared compiler memory lock during warmup and execution.
+diff --git a/swift/compile.py b/swift/compile.py
+index 97baa70..f72957c 100644
+--- a/swift/compile.py
++++ b/swift/compile.py
+@@ -28,7 +28,7 @@ import wasm_tools
+ def run(argv, timeout):
+     result = subprocess.run(list(map(str, argv)), capture_output=True, text=True, timeout=timeout)
+     if result.returncode:
+-        raise ValueError((result.stderr or result.stdout).strip() or "Swift compiler guest failed")
++        raise ValueError((result.stderr or result.stdout).strip() or f"Swift compiler guest exited {result.returncode}: {argv[2:4]}")
+     return result.stdout
+ 
+ 
+@@ -52,7 +52,7 @@ def capture_wit(source, destination):
+     return files
+ 
+ 
+-def build(sources, output, *, component=False, wit=None, world=None, adapter=None, timeout=600):
++def build(sources, output, *, component=False, wit=None, world=None, adapter=None, timeout=600, whole_module=False, defines=(), module_paths=(), objects=(), minimal_imports=False):
+     manifest = integrity()
+     sources = [Path(path).resolve(strict=True) for path in sources]
+     if not sources or len(set(sources)) != len(sources) or any(path.suffix != ".swift" for path in sources):
+@@ -87,10 +87,27 @@ def build(sources, output, *, component=False, wit=None, world=None, adapter=Non
+             shutil.copyfile(ROOT / "src/adapter.swift", work / "src/adapter.swift")
+             guests.append("/work/src/adapter.swift")
+         mounts = [(work, "/work"), (ROOT / "dist/sysroot", "/sysroot")]
++        dependencies = []
++        for index, directory in enumerate(module_paths):
++            directory = Path(directory).resolve(strict=True)
++            target = work / "modules" / str(index)
++            shutil.copytree(directory, target)
++            dependencies.extend({"path": str(p), "sha256": sha(p)} for p in sorted(directory.rglob("*")) if p.is_file())
++        linked_objects = []
++        for index, path in enumerate(objects):
++            path = Path(path).resolve(strict=True)
++            target = work / "objects" / f"dependency-{index}.o"
++            shutil.copyfile(path, target)
++            dependencies.append({"path": str(path), "sha256": sha(path)})
++            linked_objects.append(f"/work/objects/dependency-{index}.o")
+         commands = []
+-        for i, primary in enumerate(guests):
+-            arguments = ["-frontend", "-c", "-primary-file", primary,
+-                         *(path for path in guests if path != primary),
++        for i, primary in enumerate(guests[:1] if whole_module else guests):
++            arguments = ["-frontend", "-c",
++                         *(["-whole-module-optimization", *guests] if whole_module else
++                           ["-primary-file", primary, *(path for path in guests if path != primary)]),
++                         *(item for define in defines for item in ["-D", define]),
++                         *(item for i in range(len(module_paths)) for item in ["-I", f"/work/modules/{i}"]),
++                         *(["-disable-implicit-concurrency-module-import", "-disable-implicit-string-processing-module-import"] if minimal_imports else []),
+                          "-target", "wasm32-unknown-wasip1", "-disable-objc-interop",
+                          "-sdk", "/sysroot/wasi-sysroot", "-resource-dir", "/sysroot/swift/lib/swift_static",
+                          "-use-static-resource-dir", "-module-cache-path", "/work/mcache",
+@@ -106,7 +123,8 @@ def build(sources, output, *, component=False, wit=None, world=None, adapter=Non
+                      "-L/sysroot/wasi-sysroot/lib/wasm32-wasip1",
+                      "/sysroot/wasi-sysroot/lib/wasm32-wasip1/" + startup,
+                      "/sysroot/swift/lib/swift_static/wasi/wasm32/swiftrt.o",
+-                     *(f"/work/objects/{i}.o" for i in range(len(guests))),
++                     *(f"/work/objects/{i}.o" for i in range(1 if whole_module else len(guests))),
++                     *linked_objects,
+                      "-lswiftSwiftOnoneSupport", "-lswiftCore", "-lswift_Concurrency",
+                      "-lswift_StringProcessing", "-lswift_RegexParser", "-ldl", "-lc++", "-lc++abi", "-lm",
+                      "-lwasi-emulated-mman", "-lwasi-emulated-signal", "-lwasi-emulated-process-clocks",
+@@ -145,6 +163,7 @@ def build(sources, output, *, component=False, wit=None, world=None, adapter=Non
+                   "llvmProviderManifestSha256": sha(provider() / "manifest.json"),
+                   "host": selected_host,
+                   "commands": commands, "component": component, "assembly": assembly,
++                  "wholeModule": whole_module, "defines": list(defines), "dependencies": dependencies, "minimalImports": minimal_imports,
+                   "output": {"path": str(output), "bytes": candidate.stat().st_size, "sha256": sha(candidate)}}
+         (work / "receipt.json").write_text(json.dumps(record, indent=2) + "\n")
+         staged = [(work / "receipt.json", targets[1])]
+@@ -171,10 +190,15 @@ def main():
+     parser.add_argument("--wit", type=Path)
+     parser.add_argument("--world")
+     parser.add_argument("--preview1-adapter", type=Path)
++    parser.add_argument("--minimal-imports", action="store_true", help="omit implicit concurrency and regex modules")
++    parser.add_argument("--module-search-path", action="append", default=[], type=Path, help="directory of precompiled Swift modules")
++    parser.add_argument("--link-object", action="append", default=[], type=Path, help="precompiled target object to link")
++    parser.add_argument("--whole-module", action="store_true", help="compile all files in one frontend invocation")
++    parser.add_argument("--define", action="append", default=[], help="Swift conditional compilation flag")
+     parser.add_argument("--timeout", type=float, default=600)
+     args = parser.parse_args()
+     report = build(args.source, args.output, component=args.component, wit=args.wit,
+-                   world=args.world, adapter=args.preview1_adapter, timeout=args.timeout)
++                   world=args.world, adapter=args.preview1_adapter, timeout=args.timeout, whole_module=args.whole_module, defines=args.define, module_paths=args.module_search_path, objects=args.link_object, minimal_imports=args.minimal_imports)
+     print(f"{args.output} ({report['output']['bytes']} bytes)")
+ 
+ 
+diff --git a/swift/runtime.py b/swift/runtime.py
+index 5e29a52..eaf032d 100644
+--- a/swift/runtime.py
++++ b/swift/runtime.py
+@@ -3,14 +3,54 @@ from __future__ import annotations
+ 
+ import hashlib
+ import json
++import ctypes
++import mmap
+ import os
+ from pathlib import Path, PurePosixPath
+ import shutil
+ import sys
++import resource
++import time
+ 
+ ROOT = Path(__file__).resolve().parent
+ 
+ 
++def profile(stage, **details):
++    """Optional per-process measurements without changing compiler stdout."""
++    target = os.environ.get("WISP_SWIFT_PROFILE_LOG")
++    if not target:
++        return
++    path = Path(target.replace("%p", str(os.getpid())))
++    path.parent.mkdir(parents=True, exist_ok=True)
++    resident = None
++    for line in Path("/proc/self/status").read_text().splitlines():
++        if line.startswith("VmRSS:"):
++            resident = int(line.split()[1])
++    value = {"stage": stage, "pid": os.getpid(), "seconds": time.monotonic(),
++             "maxRssKiB": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
++             "residentKiB": resident, **details}
++    with path.open("a") as stream:
++        stream.write(json.dumps(value) + "\n")
++
++
++def load_module(wasmtime, engine, path):
++    """Borrow mapped compiler bytes during compilation instead of copying twice."""
++    path = Path(path)
++    profile("module-load-start", path=str(path), bytes=path.stat().st_size)
++    with path.open("rb") as source, mmap.mmap(source.fileno(), 0, access=mmap.ACCESS_COPY) as mapped:
++        binary = (ctypes.c_uint8 * len(mapped)).from_buffer(mapped)
++        pointer = ctypes.POINTER(wasmtime._ffi.wasmtime_module_t)()
++        try:
++            error = wasmtime._ffi.wasmtime_module_new(engine.ptr(), binary, len(mapped), ctypes.byref(pointer))
++        finally:
++            del binary
++        if error:
++            raise wasmtime.WasmtimeError._from_ptr(error)
++        module = wasmtime.Module._from_ptr(pointer)
++    profile("module-load-finished", path=str(path))
++    return module
++
++
+ def sha(path):
+     with Path(path).open("rb") as stream:
+         return hashlib.file_digest(stream, "sha256").hexdigest()
+@@ -99,18 +139,42 @@ def binding():
+ def host_report():
+     wasmtime = binding()
+     native = Path(wasmtime._ffi.dll._name).resolve()
+-    return {"provider": "wisp", "compilerHost": "wasmtime-python",
++    report = {"provider": "wisp", "compilerHost": "wasmtime-python",
++            "loaderSha256": sha(__file__),
+             "pythonBinding": str(Path(wasmtime.__file__).resolve()),
+             "nativeLibrary": str(native), "nativeLibrarySha256": sha(native),
+-            "wasmToolsHost": str(host())}
++            "wasmToolsHost": str(host()), "compilerHostBackend": os.environ.get("WISP_SWIFT_HOST_BACKEND", "cranelift")}
++    if report["compilerHostBackend"] == "streamed":
++        record = prepared_shards("swift-frontend")
++        report["compilerShards"] = {
++            "manifestSha256": sha(Path(os.environ["WISP_SWIFT_SHARDS"]) / "manifest.json"),
++            "sourceSha256": record["sourceSha256"], "toolSha256": record["toolSha256"],
++            "shards": len(record["shards"]), "totalModuleBytes": record["totalModuleBytes"],
++        }
++    return report
+ 
+ 
+-def execute(name, arguments, mounts):
+-    integrity()
+-    os.environ.setdefault("RAYON_NUM_THREADS", "2")
+-    wasmtime = binding()
++def prepared_shards(name):
++    """Read explicit compiler-bootstrap output; never build during a source run."""
++    directory = os.environ.get("WISP_SWIFT_SHARDS")
++    if not directory:
++        raise ValueError("streamed requires WISP_SWIFT_SHARDS pointing to a prepared shard.py output")
++    from shard import verify
++    return verify(provider() / (name + "-llvm.so.wasm"), Path(directory),
++                  int(os.environ.get("WISP_SWIFT_SHARD_COUNT", "8")), name,
++                  tool_sha256=os.environ.get("WISP_SWIFT_SHARD_TOOL_SHA256"))
++
++
++def compilation_engine(wasmtime):
+     config = wasmtime.Config()
+-    config.cache = True
++    config.cache = os.environ.get("WISP_SWIFT_CACHE_CONFIG", True)
++    config.parallel_compilation = False
++    selected_backend = os.environ.get("WISP_SWIFT_HOST_BACKEND", "cranelift")
++    if selected_backend in {"winch", "winch-original", "winch-compatible", "winch-sharded"}:
++        # The binding's public setter omits Winch, although its C API exposes it.
++        wasmtime._ffi.wasmtime_config_strategy_set(config.ptr(), 2)
++    elif selected_backend not in {"cranelift", "streamed"}:
++        raise ValueError("unknown WISP_SWIFT_HOST_BACKEND")
+     # Swift optimizes generated applications; skip re-optimizing the compiler guest.
+     config.cranelift_opt_level = "none"
+     # The Python host also includes async support, whose stack must cover the
+@@ -118,6 +182,14 @@ def execute(name, arguments, mounts):
+     wasmtime._ffi.wasmtime_config_async_stack_size_set(config.ptr(), 8 * 1024 * 1024)
+     config.max_wasm_stack = 4 * 1024 * 1024
+     engine = wasmtime.Engine(config)
++    return engine, selected_backend
++
++
++def execute(name, arguments, mounts):
++    integrity()
++    os.environ.setdefault("RAYON_NUM_THREADS", "2")
++    wasmtime = binding()
++    engine, selected_backend = compilation_engine(wasmtime)
+     store = wasmtime.Store(engine)
+     wasi = wasmtime.WasiConfig()
+     wasi.argv = [name, *arguments]
+@@ -128,15 +200,51 @@ def execute(name, arguments, mounts):
+     store.set_wasi(wasi)
+     linker = wasmtime.Linker(engine)
+     linker.define_wasi()
+-    primary = linker.instantiate(store, wasmtime.Module.from_file(engine, str(ROOT / "dist/bin" / (name + "-primary.wasm"))))
+-    linker.define_instance(store, name + "-image", primary)
+-    backend = linker.instantiate(store, wasmtime.Module.from_file(engine, str(provider() / (name + "-llvm.so.wasm"))))
+-    entry = linker.instantiate(store, wasmtime.Module.from_file(engine, str(ROOT / "dist/bin" / (name + ".wasm"))))
++    def instantiate(path):
++        instance = linker.instantiate(store, load_module(wasmtime, engine, path))
++        profile("module-instantiated", path=str(path))
++        return instance
++    if selected_backend == "winch-original":
++        original = ROOT / ".cache/originals" / (name + ".wasm")
++        lock = json.loads((ROOT / "toolchain.lock.json").read_text())
++        if not original.is_file() or sha(original) != lock["artifacts"][name]["moduleSha256"]:
++            raise ValueError("winch-original requires the checksum-pinned original compiler image from bootstrap")
++        entry = instantiate(original)
++    else:
++        def selected_image(path):
++            if selected_backend in {"winch-compatible", "winch-sharded"}:
++                from compat import image
++                return image(path)
++            return path
++        primary = instantiate(selected_image(ROOT / "dist/bin" / (name + "-primary.wasm")))
++        linker.define_instance(store, name + "-image", primary)
++        if selected_backend == "streamed" and name == "swift-frontend":
++            record = prepared_shards(name)
++            dispatch = record["dispatchTable"]
++            if dispatch["element"] != "funcref" or dispatch["table64"] or dispatch["shared"]:
++                raise ValueError("unsupported compiler dispatch table")
++            table = wasmtime.Table(store, wasmtime.TableType(wasmtime.ValType.funcref(),
++                                   wasmtime.Limits(dispatch["minimum"], dispatch["maximum"])), None)
++            linker.define(store, dispatch["module"], dispatch["name"], table)
++            state = instantiate(Path(record["state"]["path"]))
++            linker.define_instance(store, record["stateNamespace"], state)
++            shards = [instantiate(Path(part["path"])) for part in record["shards"]]
++        elif selected_backend == "winch-sharded" and name == "swift-frontend":
++            from multisplit import ensure
++            parts = ensure()['files']
++            backend = instantiate(selected_image(Path(parts[0]['path'])))
++            linker.define_instance(store, "swift-frontend-backend-image", backend)
++            shards = [instantiate(selected_image(Path(part['path']))) for part in parts[1:]]
++        else:
++            backend = instantiate(selected_image(provider() / (name + "-llvm.so.wasm")))
++        entry = instantiate(selected_image(ROOT / "dist/bin" / (name + ".wasm")))
+     try:
++        profile("guest-start", name=name)
+         entry.exports(store)["_start"](store)
+     except wasmtime.ExitTrap as error:
+         if error.code != 0:
+             raise SystemExit(error.code) from error
++    profile("guest-finished", name=name)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/swift/compat.py b/swift/compat.py
+new file mode 100644
+index 0000000..aa34f68
+--- /dev/null
++++ b/swift/compat.py
+@@ -0,0 +1,82 @@
++"""Lower Binaryen's bottom function nulls to baseline nulls for Winch.
++
++Only reference constant expressions in element segments are changed. Table
++indices, function indices, data, and function bodies retain their bytes.
++"""
++import hashlib
++import json
++import os
++from pathlib import Path
++
++
++def leb(data, offset):
++    value=0;shift=0
++    while True:
++        b=data[offset];offset+=1;value|=(b&127)<<shift
++        if b<128:return value,offset
++        shift+=7
++
++
++def lower(data):
++    b=bytearray(data);offset=8;changes=0
++    while offset<len(b):
++        size,start=leb(b,offset+1);end=start+size
++        if b[offset]==9:
++            count,p=leb(b,start)
++            def expression(p):
++                nonlocal changes
++                while True:
++                    op=b[p];p+=1
++                    if op==0x0b:return p
++                    if op not in (0x41,0x42,0x23,0xd0,0xd2):raise ValueError('unexpected element constant expression opcode '+hex(op))
++                    if op==0xd0 and b[p]==0x73:
++                        b[p]=0x70;changes+=1
++                    _,p=leb(b,p)
++            for _ in range(count):
++                flags,p=leb(b,p)
++                if flags in (2,6):_,p=leb(b,p)
++                if flags in (0,2,4,6):p=expression(p)
++                if flags in (1,2,3):
++                    if b[p]!=0:raise ValueError('unexpected element kind')
++                    p+=1
++                if flags in (5,6,7):
++                    if b[p] not in (0x70,0x6f):raise ValueError('typed element reference requires a separate lowering')
++                    p+=1
++                entries,p=leb(b,p)
++                for _ in range(entries):
++                    if flags<4:_,p=leb(b,p)
++                    else:p=expression(p)
++            if p!=end:raise ValueError('element section parser did not consume its input')
++        offset=end
++    return bytes(b),changes
++
++
++def sha(path):
++    with Path(path).open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
++
++
++def image(source):
++    source=Path(source);directory=Path(os.environ.get('WISP_SWIFT_COMPAT_CACHE',Path(__file__).parent/'.cache/winch'))
++    directory.mkdir(parents=True,exist_ok=True)
++    target=directory/source.name;receipt=directory/(source.name+'.json');checksum=sha(source)
++    if receipt.exists() and target.exists():
++        record=json.loads(receipt.read_text())
++        if record['sourceSha256']==checksum and record['sha256']==sha(target) and record.get('transformSha256')==sha(__file__):return target
++    output,count=lower(source.read_bytes())
++    if count == 0: return source
++    pending=target.with_suffix('.pending');pending.write_bytes(output);pending.replace(target)
++    receipt.write_text(json.dumps({'source':str(source),'sourceSha256':checksum,'path':str(target),'sha256':sha(target),'bytes':len(output),'bottomNullsLowered':count,'transformSha256':sha(__file__)},indent=2)+'\n')
++    return target
++
++
++def self_test(wasmtime):
++    # One funcref table, initialized by a bottom null in an active segment.
++    original=b'\0asm\1\0\0\0'+b'\x04\x04\x01\x70\x00\x01'+b'\x07\x05\x01\x01t\x01\x00'+b'\x09\x0b\x01\x06\x00\x41\x00\x0b\x70\x01\xd0\x73\x0b'
++    converted,count=lower(original)
++    assert count==1 and converted.count(b'\xd0\x70')==1
++    config=wasmtime.Config();wasmtime._ffi.wasmtime_config_strategy_set(config.ptr(),2)
++    engine=wasmtime.Engine(config);module=wasmtime.Module(engine,converted)
++    store=wasmtime.Store(engine);instance=wasmtime.Instance(store,module,[])
++    assert instance.exports(store)['t'].get(store,0).value is None
++    assert lower(converted)==(converted,0)
++    return {'passed':True,'bottomNullsLowered':count,'winchValidatedAndInstantiated':True,'idempotent':True}
+diff --git a/swift/multisplit.py b/swift/multisplit.py
+new file mode 100644
+index 0000000..6e4e80c
+--- /dev/null
++++ b/swift/multisplit.py
+@@ -0,0 +1,51 @@
++#!/usr/bin/env python3
++"""Derive smaller Swift LLVM guest images with pinned native Binaryen bootstrap.
++
++The caller holds the shared compiler-memory.lock. This transforms compiler
++images only; application source and target linking still execute in Wasmtime.
++"""
++import json
++import os
++from pathlib import Path
++import resource
++import shutil
++import subprocess
++import sys
++from runtime import ROOT, integrity, provider, sha
++from split import tools, export_primary_memory
++
++
++def directory():
++    return Path(os.environ['WISP_SWIFT_COMPAT_CACHE']).parent/'compiler-shards'
++
++
++def ensure():
++    integrity();out=directory();out.mkdir(parents=True,exist_ok=True)
++    source=provider()/'swift-frontend-llvm.so.wasm';receipt=out/'manifest.json'
++    if receipt.exists():
++        record=json.loads(receipt.read_text())
++        if record.get('sourceSha256')==sha(source) and record.get('recipeSha256')==sha(__file__) and all(Path(p['path']).is_file() and sha(p['path'])==p['sha256'] for p in record['files']):return record
++    if shutil.disk_usage(out).free<180*1024*1024:raise ValueError('need 180 MiB free for compiler bootstrap split')
++    lock=json.loads((ROOT/'toolchain.lock.json').read_text());opt,splitter,env=tools(ROOT,lock);env['BINARYEN_CORES']='1'
++    commands=[]
++    argv=[str(opt),str(source),'--nm','-o',os.devnull,'--all-features','--disable-compact-imports','--disable-custom-descriptors']
++    with (out/'symbols.txt').open('w') as f:result=subprocess.run(argv,stdout=f,stderr=subprocess.PIPE,text=True,env=env)
++    commands.append({'argv':argv,'exitCode':result.returncode,'stderr':result.stderr,'maxChildRssKiB':resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss})
++    if result.returncode:raise ValueError('Binaryen symbol inventory failed: '+result.stderr)
++    names=[line.strip().rsplit(' : ',1)[0] for line in (out/'symbols.txt').read_text().splitlines() if ' : ' in line]
++    if len(names)<40000:raise ValueError('unexpected compiler function inventory '+str(len(names)))
++    manifest=out/'split.txt';manifest.write_text('\n\n'.join('part'+str(i)+'\n'+'\n'.join(names[i::2]) for i in range(2))+'\n')
++    primary=out/'backend-primary.wasm'
++    argv=[str(splitter),str(source),'--multi-split','--no-validation','--manifest',str(manifest),'--output',str(primary),'--out-prefix',str(out)+'/', '--no-placeholders','--import-namespace','swift-frontend-backend-image','--all-features','--disable-gc','--disable-compact-imports','--disable-custom-descriptors']
++    result=subprocess.run(argv,capture_output=True,text=True,env=env)
++    commands.append({'argv':argv,'exitCode':result.returncode,'stdout':result.stdout,'stderr':result.stderr,'maxChildRssKiB':resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss})
++    if result.returncode:
++        (out/'failed.json').write_text(json.dumps({'commands':commands},indent=2)+'\n')
++        raise ValueError('Binaryen multi-split failed: '+result.stderr)
++    files=[primary]
++    for i in range(2):
++        p=out/('part'+str(i)+'.wasm');pending=p.with_suffix('.memory.wasm');export_primary_memory(p,pending);pending.replace(p);files.append(p)
++    record={'schemaVersion':1,'source':str(source),'sourceSha256':sha(source),'recipeSha256':sha(__file__),'functions':len(names),'selectionSha256':sha(manifest),'nativeBootstrapOnly':True,'nativeApplicationCompilerUsed':False,'tools':{'wasm-opt':sha(opt),'wasm-split':sha(splitter)},'commands':commands,'files':[{'path':str(p),'sha256':sha(p),'bytes':p.stat().st_size} for p in files]}
++    receipt.write_text(json.dumps(record,indent=2)+'\n');return record
++
++if __name__=='__main__':print(json.dumps(ensure()))
+diff --git a/swift/precompile.py b/swift/precompile.py
+new file mode 100644
+index 0000000..0841b7e
+--- /dev/null
++++ b/swift/precompile.py
+@@ -0,0 +1,27 @@
++#!/usr/bin/env python3
++"""Warm one pinned compiler module in isolation. Caller holds the memory lock."""
++import json
++from pathlib import Path
++import resource
++import sys
++from runtime import ROOT, binding, compilation_engine, integrity, provider, sha, load_module, prepared_shards
++from compat import image
++integrity()
++name=sys.argv[1]
++allowed={n+s: (ROOT/'dist/bin'/(n+s+'.wasm') if s!='-llvm.so' else provider()/(n+s+'.wasm'))
++         for n in ['swift-frontend','wasm-ld'] for s in ['-primary','-llvm.so','']}
++if name.startswith('backend-') or name.startswith('part'):
++    from multisplit import ensure
++    for entry in ensure()['files']: allowed[Path(entry['path']).stem] = Path(entry['path'])
++if ':' in name:
++    guest, member = name.split(':', 1)
++    if guest not in {'swift-frontend', 'wasm-ld'}:
++        raise SystemExit('unknown compiler guest')
++    record = prepared_shards(guest)
++    for entry in [record['state'], *record['shards']]:
++        allowed[guest + ':' + Path(entry['path']).stem] = Path(entry['path'])
++if name not in allowed:raise SystemExit('unknown compiler image')
++source=allowed[name];wasmtime=binding();engine,backend=compilation_engine(wasmtime)
++selected=image(source) if backend in {'winch-compatible','winch-sharded'} else source
++module=load_module(wasmtime,engine,selected)
++print(json.dumps({'image':name,'source':str(source),'sourceSha256':sha(source),'selected':str(selected),'sha256':sha(selected),'backend':backend,'maxRssKiB':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,'cached':True}))
+diff --git a/swift/shard.py b/swift/shard.py
+new file mode 100644
+index 0000000..ef23516
+--- /dev/null
++++ b/swift/shard.py
+@@ -0,0 +1,183 @@
++#!/usr/bin/env python3
++"""Bootstrap streaming shards of a compiler artifact, never application source.
++
++Standalone calls take the common compiler-memory.lock. A parent that already
++holds that flock MUST pass lock_held=True, or --lock-held on the CLI. flock is
++not recursive across independently opened descriptors. The caller retains the
++lock through subsequent heavy Wasmtime compilation/validation.
++"""
++from __future__ import annotations
++
++import argparse
++from contextlib import contextmanager
++import fcntl
++import hashlib
++import json
++import os
++from pathlib import Path
++import subprocess
++
++ROOT = Path(__file__).resolve().parent
++TOOL = ROOT / "shard_tool"
++LOCK = Path(os.environ.get("WISP_COMPILER_MEMORY_LOCK", "/home/luap/.t3/projects/wisp-pkgs/.cache/compiler-memory.lock"))
++
++
++def sha(path):
++    with Path(path).open("rb") as stream:
++        return hashlib.file_digest(stream, "sha256").hexdigest()
++
++
++@contextmanager
++def memory_lock(lock_held=False):
++    if lock_held:
++        yield
++        return
++    LOCK.parent.mkdir(parents=True, exist_ok=True)
++    with LOCK.open("a") as stream:
++        fcntl.flock(stream, fcntl.LOCK_EX)
++        yield
++
++
++def recipe_hash():
++    digest = hashlib.sha256()
++    for path in [Path(__file__), TOOL / "Cargo.toml", TOOL / "Cargo.lock", *sorted((TOOL / "src").rglob("*.rs"))]:
++        digest.update(path.name.encode() + b"\0" + path.read_bytes() + b"\0")
++    return digest.hexdigest()
++
++
++def build(*, lock_held=False):
++    """Return the offline, locked Rust bootstrap executable, building if needed."""
++    with memory_lock(lock_held):
++        target = Path(os.environ.get("WISP_SWIFT_SHARD_TARGET", TOOL / "target")).resolve()
++        binary = target / "debug/wisp-swift-shard"
++        stamp = target / "wisp-shard-build.json"
++        recipe = recipe_hash()
++        if stamp.is_file() and binary.is_file():
++            record = json.loads(stamp.read_text())
++            if record.get("recipeSha256") == recipe and record.get("binarySha256") == sha(binary):
++                return binary
++        subprocess.run(["cargo", "build", "--offline", "--locked", "--jobs", "1", "--manifest-path", str(TOOL / "Cargo.toml")],
++                       env={**os.environ, "CARGO_TARGET_DIR": str(target), "CARGO_INCREMENTAL": "0"}, check=True)
++        pending = stamp.with_suffix(f".pending-{os.getpid()}")
++        pending.write_text(json.dumps({"recipeSha256": recipe, "binarySha256": sha(binary)}) + "\n")
++        pending.replace(stamp)
++        return binary
++
++
++def verify(source, out, shards=8, name="swift-frontend", *, tool_sha256=None):
++    """Read and hash a prepared cache. Never builds, transforms, locks, or JITs.
++
++    Call this from application runtime code. Pass tool_sha256 to require a
++    previously approved bootstrap binary hash. The source is checked against the
++    manifest; the parent separately checks its pinned upstream inventory.
++    """
++    source, out = Path(source).resolve(), Path(out).resolve()
++    manifest = json.loads((out / "manifest.json").read_text())
++
++    def require(condition, detail):
++        if not condition:
++            raise ValueError(f"invalid compiler shard cache: {detail}")
++
++    def number(value, minimum=0):
++        return type(value) is int and minimum <= value <= 0xffffffff
++
++    def digest(value):
++        return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
++
++    require(number(shards, 1) and shards <= 1024, "requested shard count")
++    require(isinstance(manifest, dict), "manifest object")
++    require(type(manifest.get("schemaVersion")) is int and manifest["schemaVersion"] == 1
++            and manifest.get("kind") == "wisp-exact-image-function-shards", "schema")
++    require(manifest.get("name") == name and manifest.get("source") == str(source), "source/name")
++    require(manifest.get("sourceSha256") == sha(source)
++            and type(manifest.get("sourceBytes")) is int
++            and manifest["sourceBytes"] == source.stat().st_size, "source hash/bytes")
++    require(digest(manifest.get("toolSha256"))
++            and (tool_sha256 is None or manifest["toolSha256"] == tool_sha256), "tool hash")
++    require(manifest.get("nativeBootstrapOnly") is True
++            and manifest.get("nativeApplicationCompilerUsed") is False, "bootstrap flags")
++    for key in ["definedFunctions", "importedFunctions", "originalImports", "importedGlobals",
++                "definedGlobals", "originalElementSegments", "rewrittenCrossShardCalls"]:
++        require(number(manifest.get(key), 1 if key == "definedFunctions" else 0), key)
++    defined = manifest["definedFunctions"]
++    require(shards <= defined, "shards exceed defined function count")
++    parts, state, table = manifest.get("shards"), manifest.get("state"), manifest.get("dispatchTable")
++    require(isinstance(parts, list) and len(parts) == shards, "shard count")
++    require(isinstance(state, dict) and isinstance(table, dict), "state/table metadata")
++    require(manifest.get("stateNamespace") == "wisp-swift-state", "state namespace")
++    require(isinstance(manifest.get("globalExports"), list)
++            and len(manifest["globalExports"]) == manifest["definedGlobals"], "global export count")
++    globals_ = [f"__wisp_global_{n}" for n in range(manifest["definedGlobals"])]
++    require(manifest.get("globalExports") == globals_, "global export names/count")
++    require(table.get("module") == "wisp-swift-shards" and table.get("name") == "functions"
++            and table.get("element") == "funcref" and table.get("initialValue") == "null"
++            and table.get("table64") is False and table.get("shared") is False
++            and number(table.get("minimum")) and table["minimum"] == defined
++            and number(table.get("maximum")) and table["maximum"] == defined
++            and number(table.get("shardTableIndex")), "dispatch table ABI")
++    require(manifest["originalImports"] >= manifest["importedFunctions"] + manifest["importedGlobals"]
++            + table["shardTableIndex"] + 1, "original import counts")
++    filenames = ["state.wasm", *(f"shard-{n:03}.wasm" for n in range(shards))]
++    require(manifest.get("loadOrder") == ["original-primary", *filenames], "load order")
++    records = [state, *parts]
++    files_seen, paths_seen, cursor, total = set(), set(), 0, 0
++    for n, (record, filename) in enumerate(zip(records, filenames)):
++        require(isinstance(record, dict), "artifact record")
++        require(record.get("file") == filename and record.get("path") == str(out / filename),
++                "canonical artifact file/path")
++        require(record["file"] not in files_seen and record["path"] not in paths_seen, "duplicate artifact")
++        files_seen.add(record["file"]); paths_seen.add(record["path"])
++        require(type(record.get("bytes")) is int and record["bytes"] > 0
++                and digest(record.get("sha256")), f"artifact size/hash: {filename}")
++        exports = record.get("exports")
++        require(isinstance(exports, list) and all(isinstance(value, str) for value in exports)
++                and len(set(exports)) == len(exports) and "memory" in exports, f"exports: {filename}")
++        if n == 0:
++            require(set(globals_).issubset(exports), "state global exports")
++            require(not any(key in record for key in ["definedFunctionStart", "definedFunctionEndExclusive",
++                                                      "definedFunctions"]), "state must not own functions")
++        else:
++            start, end, count = (record.get(key) for key in ["definedFunctionStart", "definedFunctionEndExclusive",
++                                                           "definedFunctions"])
++            require(number(start) and number(end) and number(count, 1)
++                    and start == cursor and end > start and end <= defined and count == end - start,
++                    f"incomplete/overlapping function range: {filename}")
++            require(not set(globals_).intersection(exports), "shard exports coordinator globals")
++            cursor = end
++        total += record["bytes"]
++    require(cursor == defined, "function ranges do not cover definedFunctions")
++    require(type(manifest.get("totalModuleBytes")) is int and manifest["totalModuleBytes"] == total,
++            "total module bytes")
++    for record in records:
++        path = Path(record["path"])
++        require(not path.is_symlink() and path.is_file() and path.stat().st_size == record["bytes"]
++                and sha(path) == record["sha256"], f"artifact changed: {record['file']}")
++    return manifest
++
++
++def ensure(source, out, shards=8, name="swift-frontend", *, lock_held=False):
++    """Build or verify an immutable derived cache; return its parsed manifest.
++
++    Existing caches with mismatched source/tool/files raise ValueError. Choose a
++    new directory to derive another version. No installed distribution is edited.
++    The caller must still validate pinned upstream checksums with its integrity
++    routine; this generic transformer records, rather than chooses, the source.
++    """
++    source, out = Path(source).resolve(), Path(out).resolve()
++    with memory_lock(lock_held):
++        binary = build(lock_held=True)
++        if not out.exists():
++            subprocess.run([str(binary), "--input", str(source), "--out", str(out),
++                            "--shards", str(shards), "--name", name], stdout=subprocess.DEVNULL, check=True)
++        return verify(source, out, shards, name, tool_sha256=sha(binary))
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--input", required=True, type=Path)
++    parser.add_argument("--out", required=True, type=Path)
++    parser.add_argument("--shards", type=int, default=8)
++    parser.add_argument("--name", default="swift-frontend")
++    parser.add_argument("--lock-held", action="store_true")
++    args = parser.parse_args()
++    print(json.dumps(ensure(args.input, args.out, args.shards, args.name, lock_held=args.lock_held)))
+diff --git a/swift/shard_tool/.gitignore b/swift/shard_tool/.gitignore
+new file mode 100644
+index 0000000..4bd1f0d
+--- /dev/null
++++ b/swift/shard_tool/.gitignore
+@@ -0,0 +1,3 @@
++/target/
++/fixture-cache/
++/__pycache__/
+diff --git a/swift/shard_tool/README.md b/swift/shard_tool/README.md
+new file mode 100644
+index 0000000..d7868c0
+--- /dev/null
++++ b/swift/shard_tool/README.md
+@@ -0,0 +1,181 @@
++# Swift compiler artifact shards
++
++This native Rust bootstrap transforms an existing compiler `.wasm` image. It
++does not compile application source. Dependencies are pinned in Cargo.lock and
++built offline with one Cargo job, no debug information, and no incremental cache.
++The transformer scans instruction bytes and only replaces direct calls whose
++defined-function index changes. It holds the input bytes, compact module
++metadata, and one output shard, without a whole-module instruction IR.
++
++Prepare images explicitly before entering application compiler guards:
++
++```sh
++python3 /home/luap/vise-buildtools/swift/shard.py \
++  --input /home/luap/vise-buildtools/llvm/dist/swift-shared/swift-frontend-llvm.so.wasm \
++  --out /home/luap/.t3/projects/wisp-pkgs/.cache/swift-small/frontend \
++  --shards 8 --name swift-frontend
++```
++
++The CLI takes `/home/luap/.t3/projects/wisp-pkgs/.cache/compiler-memory.lock`.
++Override the path with `WISP_COMPILER_MEMORY_LOCK` if needed. If a parent already
++holds that flock, pass `--lock-held` or `ensure(..., lock_held=True)`. Taking a
++second flock through another descriptor can deadlock. Direct invocations of the
++Rust executable require the caller to hold the common lock. Keep the lock while
++doing heavy Wasmtime validation/JIT work too. Scratch stays beside the selected
++output, never in `/tmp`. Installed distributions are never changed.
++
++Application runtime code must only use the read-only verification path:
++
++```python
++from shard import verify
++manifest = verify(source_path, cache_directory, shards=8, name="swift-frontend")
++```
++
++`verify` reads and hashes files. It requires canonical distinct artifact names
++and paths, contiguous function ranges covering the declared total, matching
++per-shard counts, exact load order, coordinator global names, fixed dispatch
++table ABI and matching byte totals. It never starts Cargo, transforms images, takes
++the memory lock, or loads Wasmtime. An optional `tool_sha256=` requires an approved
++bootstrap binary hash. The parent must still verify its pinned upstream source
++and provider inventories. `ensure` is an explicit preparation API and must not be
++called by guarded application compilation.
++
++Outputs are immutable. An existing directory is checked, never rebuilt in
++place. The Rust tool writes to a sibling pending directory, validates every
++module with wasmparser without JIT, fsyncs each file, then publishes the directory
++with a rename. Validation or transformation failure removes pending artifacts
++and leaves the installed source alone. Choose another output directory when
++changing the tool, source, shard count, or name. A killed process can leave a
++hidden pending directory, which is never treated as a completed cache.
++
++## Loading contract
++
++Read `manifest.json`. Its `sourceSha256` is the exact original backend hash;
++`toolSha256` identifies the native transformer. Each `state`/`shards` record gives
++an absolute `path`, relative `file`, byte size, SHA256 and exported names. Shard
++records also give the original defined-function ordinal range, with an exclusive
++end. `totalModuleBytes` includes state and every shard and can exceed source size.
++The dispatch table is separate from all original tables.
++
++1. Instantiate the original primary, and register its exports under the original
++   import namespace. Resolve every other original import exactly as before.
++2. Allocate one table according to `dispatchTable`, initially null, with the
++   exact reported minimum and maximum. Define it under the reported module/name.
++   For the current frontend these are `wisp-swift-shards` / `functions`, a
++   non-shared 32-bit `funcref` table with minimum and maximum 146227. The host
++   must not expose or modify this table.
++3. Instantiate `state.path` and register its exports under `stateNamespace`,
++   currently `wisp-swift-state`. It defines the original globals once. Shards
++   import these under `globalExports`, currently `__wisp_global_0` and so on.
++   Imported and defined global indices remain in their original order. The
++   coordinator also owns any original non-function exports and imported-function
++   exports. `state.exports` lists those plus generated global names and memory.
++4. Instantiate every `shards[].path` in the manifest order. Each shard fills only
++   its own dispatch slots and its owned original active element entries. If the
++   original backend exports defined functions, their owning shard exports them;
++   use the per-module `exports` records to resolve that backend namespace. The
++   current Swift backend only exports `memory`, so it needs no exported-function
++   registration. Every shard exports the exact original imported `memory` 0 for
++   WASI's immediate-caller memory lookup.
++5. Keep state and all shards alive, then invoke the original entry/start driver.
++   No guest function may run before all shards are instantiated. There is no
++   generated start function. `loadOrder` records primary, state and shard order.
++
++The original imports and type indices stay unchanged in every module. A shard
++appends the dispatch table after original table imports, then appends state
++globals after original global imports. Owned direct calls use remapped local
++indices. Cross-shard `call` and `return_call` become the original callee ordinal
++followed by `call_indirect` or `return_call_indirect` with the original function
++type and dedicated dispatch table. Original indirect calls still use their
++original table. Function bodies, globals, memory accesses, exception tags and
++other instructions keep their bytes unless a direct-call index needs rewriting.
++Each original defined function is emitted exactly once.
++
++The original active element segment is divided into non-overlapping owned runs.
++Imported-function entries belong to the coordinator. Defined-function entries
++belong to their shard. No temporary null initializer overwrites another shard's
++slot. Distinct original imported table indices may alias the same host table,
++including imports with different names. The tool therefore rejects slot overlap
++across all imported table indices. Reordering the remaining non-overlapping runs
++preserves final table contents. Hosts must
++provide the same original table capacities before instantiation.
++
++## Supported input and explicit rejections
++
++Supported inputs are validated core modules with ordinary function types,
++original function/table/memory/global/tag imports, defined functions and globals,
++and optional exports and active function-list element segments. Active offsets
++must be a single `i32.const`. Both implicit table zero and explicit table-index
++element encodings are accepted. Original element ranges must not overlap across
++any imported tables because those imports may alias. Global initializer bytes
++are preserved and validated in the coordinator.
++Mutability and imported-global initializer references are preserved.
++
++The tool rejects GC/recursive/continuation types, exact-function imports,
++defined tables/memories/tags, data/data-count/start sections, passive or declared
++elements, expression/null element entries, table64/shared table imports,
++nonconstant or extended element offsets, overlapping element ranges across any
++imported table indices, global or
++body `ref.func`, and `table.init`/`elem.drop`. It rejects reserved generated import
++namespaces and export-name collisions. This is deliberate fail-closed behavior,
++not a claim to transform arbitrary Wasm modules. `ref.func` cannot safely become
++a nullable `table.get` when the original expression has a nonnullable typed
++reference. Original metadata custom sections are dropped and listed in the
++manifest; the pinned input is already stripped.
++
++## Verification
++
++Run `python3 shard_tool/test_shard.py` for small Wasmtime 49 differential fixtures.
++It holds the common lock and compares source/shards with 1, 2, 3 and 7 shards for
++mutual recursion, cross-call and multivalue results, mutable shared globals,
++imported-global initializers, memory writes, original function-pointer callback
++slots and external function imports. Explicit table-zero element encoding and
++signed LEB offset 130 have executable differential checks. Read-only verification
++runs with process creation forbidden and rejects a modified artifact and modified
++manifest metadata, including duplicate parts and gaps/overlaps in function ranges.
++Two alias fixtures bind one host table to two imports under distinct or identical
++names. Their source writes callback b then callback a and returns a; transformation
++must reject that overlap before publication. A
++cross-shard tail-call returns 42. Rejection fixtures check unsupported body/global
++function references, start, overlapping elements, global element offsets and
++element-index instructions and require that no completed/pending output survives.
++Results are recorded under `fixture-cache/results.json`. Real compiler-image
++transformation validates modules sequentially without compiling them. Compiler
++warmup and actual Swift application compilation belong to the parent runtime.
++
++## Measured frontend result
++
++The pinned frontend backend hash
++`d0c372c91cf1fb4affa9c5af136af4a91c18fdf9785e5036bc723c408efbad5d`
++transformed successfully into eight shards in
++`/home/luap/.t3/projects/wisp-pkgs/.cache/swift-small/frontend`. Source size was
++84,550,193 bytes. State plus shards total 95,132,364 bytes, 12.52% larger. Each
++shard contains 18,278 or 18,279 defined functions. The largest is 16,807,404 bytes;
++state is 992,370 bytes. The tool rewrote 776,290 cross-shard calls.
++
++The explicit preparation process reached 132,284 KiB peak RSS and used 104.79 CPU
++seconds. Wall time was 141.29 seconds including the shared-lock wait. The initial
++offline Cargo build reached 435,948 KiB peak RSS. These numbers measure artifact
++transformation and validation, not real compiler JIT/execution. Raw timing and
++manifest records are in `evidence/frontend-transform.*`.
++
++An optional attempt on `wasm-ld-llvm.so.wasm` rejected its defined table section
++before writing outputs. That image has one defined `funcref` table of exactly
++22,285 elements; supporting it requires coordinator-owned table definitions and
++shard imports of those tables while retaining original indices. The current tool
++does not claim to transform that linker image. The original frontend/linker
++distributions remain unchanged.
++
++The reviewed tool additionally rejects imported-table alias overlaps and the
++pure verifier checks manifest structure before artifact hashes. Its 29 fixture
++records are in `evidence/reviewed-fixtures.json`. An explicit preparation with
++that tool is published separately at
++`/home/luap/.t3/projects/wisp-pkgs/.cache/swift-small/frontend-reviewed`, with
++tool SHA256 `b06d73440c6c74276feaa7f71e1eaea69feb96e13dc2e6e05b48233ae2432405`.
++It reached 132,348 KiB peak RSS, used 106.74 CPU seconds and took 185.53 seconds
++including the shared-lock wait. The coordinator and all eight shards are byte
++for byte identical to the earlier cache, with equal per-file sizes and SHA256
++hashes. `evidence/frontend-reviewed-comparison.json` records that comparison and
++the unchanged original manifest hash. The old cache retains its prior tool hash
++receipt and remains valid when explicitly verified against that prior hash.
++The reviewed preparation did not JIT any real compiler module.
+diff --git a/swift/shard_tool/Cargo.toml b/swift/shard_tool/Cargo.toml
+new file mode 100644
+index 0000000..01805a9
+--- /dev/null
++++ b/swift/shard_tool/Cargo.toml
+@@ -0,0 +1,20 @@
++[package]
++name = "wisp-swift-shard"
++version = "0.1.0"
++edition = "2021"
++publish = false
++
++[dependencies]
++anyhow = "=1.0.102"
++serde_json = "=1.0.150"
++sha2 = "=0.10.9"
++wasmparser = { version = "=0.245.1", default-features = false, features = ["std", "validate", "features", "simd"] }
++wasm-encoder = { version = "=0.245.1", default-features = false, features = ["std", "wasmparser"] }
++
++[profile.dev]
++debug = 0
++incremental = false
++
++[profile.release]
++debug = 0
++incremental = false
+diff --git a/swift/shard_tool/Cargo.lock b/swift/shard_tool/Cargo.lock
+new file mode 100644
+index 0000000..5f93bfb
+--- /dev/null
++++ b/swift/shard_tool/Cargo.lock
+@@ -0,0 +1,252 @@
++# This file is automatically @generated by Cargo.
++# It is not intended for manual editing.
++version = 4
++
++[[package]]
++name = "anyhow"
++version = "1.0.102"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7f202df86484c868dbad7eaa557ef785d5c66295e41b460ef922eca0723b842c"
++
++[[package]]
++name = "bitflags"
++version = "2.13.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
++
++[[package]]
++name = "block-buffer"
++version = "0.10.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
++dependencies = [
++ "generic-array",
++]
++
++[[package]]
++name = "cfg-if"
++version = "1.0.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
++
++[[package]]
++name = "cpufeatures"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"
++dependencies = [
++ "libc",
++]
++
++[[package]]
++name = "crypto-common"
++version = "0.1.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
++dependencies = [
++ "generic-array",
++ "typenum",
++]
++
++[[package]]
++name = "digest"
++version = "0.10.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
++dependencies = [
++ "block-buffer",
++ "crypto-common",
++]
++
++[[package]]
++name = "equivalent"
++version = "1.0.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
++
++[[package]]
++name = "generic-array"
++version = "0.14.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
++dependencies = [
++ "typenum",
++ "version_check",
++]
++
++[[package]]
++name = "hashbrown"
++version = "0.17.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
++
++[[package]]
++name = "indexmap"
++version = "2.14.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
++dependencies = [
++ "equivalent",
++ "hashbrown",
++]
++
++[[package]]
++name = "itoa"
++version = "1.0.18"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
++
++[[package]]
++name = "leb128fmt"
++version = "0.1.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09edd9e8b54e49e587e4f6295a7d29c3ea94d469cb40ab8ca70b288248a81db2"
++
++[[package]]
++name = "libc"
++version = "0.2.191"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
++
++[[package]]
++name = "memchr"
++version = "2.8.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
++
++[[package]]
++name = "proc-macro2"
++version = "1.0.107"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
++dependencies = [
++ "unicode-ident",
++]
++
++[[package]]
++name = "quote"
++version = "1.0.47"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
++dependencies = [
++ "proc-macro2",
++]
++
++[[package]]
++name = "serde"
++version = "1.0.229"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
++dependencies = [
++ "serde_core",
++]
++
++[[package]]
++name = "serde_core"
++version = "1.0.229"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
++dependencies = [
++ "serde_derive",
++]
++
++[[package]]
++name = "serde_derive"
++version = "1.0.229"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn",
++]
++
++[[package]]
++name = "serde_json"
++version = "1.0.150"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e8014e44b4736ed0538adeecded0fce2a272f22dc9578a7eb6b2d9993c74cfb9"
++dependencies = [
++ "itoa",
++ "memchr",
++ "serde",
++ "serde_core",
++ "zmij",
++]
++
++[[package]]
++name = "sha2"
++version = "0.10.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
++dependencies = [
++ "cfg-if",
++ "cpufeatures",
++ "digest",
++]
++
++[[package]]
++name = "syn"
++version = "3.0.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d78c8dee4c7bf0e14673097256fed6142ce9d3b85a408189d07482442145823b"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
++
++[[package]]
++name = "typenum"
++version = "1.20.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
++
++[[package]]
++name = "unicode-ident"
++version = "1.0.27"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
++
++[[package]]
++name = "version_check"
++version = "0.9.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
++
++[[package]]
++name = "wasm-encoder"
++version = "0.245.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3f9dca005e69bf015e45577e415b9af8c67e8ee3c0e38b5b0add5aa92581ed5c"
++dependencies = [
++ "leb128fmt",
++ "wasmparser",
++]
++
++[[package]]
++name = "wasmparser"
++version = "0.245.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4f08c9adee0428b7bddf3890fc27e015ac4b761cc608c822667102b8bfd6995e"
++dependencies = [
++ "bitflags",
++ "indexmap",
++]
++
++[[package]]
++name = "wisp-swift-shard"
++version = "0.1.0"
++dependencies = [
++ "anyhow",
++ "serde_json",
++ "sha2",
++ "wasm-encoder",
++ "wasmparser",
++]
++
++[[package]]
++name = "zmij"
++version = "1.0.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+diff --git a/swift/shard_tool/src/main.rs b/swift/shard_tool/src/main.rs
+new file mode 100644
+index 0000000..dd687ad
+--- /dev/null
++++ b/swift/shard_tool/src/main.rs
+@@ -0,0 +1,334 @@
++//! Exact-image compiler artifact sharding. No application compiler runs here.
++use anyhow::{bail, ensure, Context, Result};
++use serde_json::{json, Value};
++use sha2::{Digest, Sha256};
++use std::{borrow::Cow, fs, path::{Path, PathBuf}, ops::Range};
++use wasm_encoder::{self as e, reencode::{Reencode, RoundtripReencoder}, Encode};
++use wasmparser::{self as p, Operator as Op, Payload};
++
++const DISPATCH: &str = "wisp-swift-shards";
++const STATE: &str = "wisp-swift-state";
++fn global_name(n: usize) -> String { format!("__wisp_global_{n}") }
++fn hash(data: &[u8]) -> String { format!("{:x}", Sha256::digest(data)) }
++fn validate(data: &[u8]) -> Result<()> {
++    p::Validator::new_with_features(p::WasmFeatures::all()).validate_all(data)?;
++    Ok(())
++}
++
++struct Segment { table: u32, offset: u32, funcs: Vec<u32> }
++struct Image<'a> {
++    data: &'a [u8], types: Range<usize>, imports: Vec<p::Import<'a>>,
++    function_types: Vec<u32>, imported_functions: u32, tables: u32,
++    imported_globals: u32, memories: u32, global_types: Vec<p::GlobalType>,
++    globals: Option<Range<usize>>, exports: Vec<p::Export<'a>>,
++    segments: Vec<Segment>, bodies: Vec<p::FunctionBody<'a>>, customs: Vec<String>,
++}
++
++impl<'a> Image<'a> {
++    fn read(data: &'a [u8]) -> Result<Self> {
++        validate(data).context("input validation")?;
++        let mut image = Self { data, types: 0..0, imports: vec![], function_types: vec![],
++            imported_functions: 0, tables: 0, imported_globals: 0, memories: 0,
++            global_types: vec![], globals: None, exports: vec![], segments: vec![],
++            bodies: vec![], customs: vec![] };
++        for payload in p::Parser::new(0).parse_all(data) {
++            match payload? {
++                Payload::Version { encoding, .. } => ensure!(encoding == p::Encoding::Module, "core modules only"),
++                Payload::TypeSection(reader) => {
++                    image.types = reader.range();
++                    for ty in reader.into_iter_err_on_gc_types() { ty.context("GC/recursive types unsupported")?; }
++                }
++                Payload::ImportSection(reader) => for import in reader.into_imports() {
++                    let import = import?;
++                    ensure!(import.module != STATE && import.module != DISPATCH, "reserved import namespace");
++                    match import.ty {
++                        p::TypeRef::Func(_) => image.imported_functions += 1,
++                        p::TypeRef::Table(t) => { ensure!(!t.table64 && !t.shared, "table64/shared tables unsupported"); image.tables += 1; }
++                        p::TypeRef::Memory(_) => image.memories += 1,
++                        p::TypeRef::Global(_) => image.imported_globals += 1,
++                        p::TypeRef::Tag(_) => (),
++                        _ => bail!("exact function imports unsupported"),
++                    }
++                    image.imports.push(import);
++                },
++                Payload::FunctionSection(reader) => image.function_types = reader.into_iter().collect::<p::Result<_>>()?,
++                Payload::GlobalSection(reader) => {
++                    image.globals = Some(reader.range());
++                    for global in reader {
++                        let global = global?;
++                        let mut ops = global.init_expr.get_operators_reader();
++                        while !ops.eof() { ensure!(!matches!(ops.read()?, Op::RefFunc { .. }), "global ref.func unsupported"); }
++                        image.global_types.push(global.ty);
++                    }
++                }
++                Payload::ExportSection(reader) => image.exports = reader.into_iter().collect::<p::Result<_>>()?,
++                Payload::ElementSection(reader) => for segment in reader {
++                    let segment = segment?;
++                    let (table, expr) = match segment.kind {
++                        p::ElementKind::Active { table_index, offset_expr } => (table_index.unwrap_or(0), offset_expr),
++                        _ => bail!("passive/declared elements unsupported"),
++                    };
++                    let mut ops = expr.get_operators_reader();
++                    let offset = match ops.read()? { Op::I32Const { value } => value as u32, _ => bail!("element offset must be i32.const") };
++                    ensure!(matches!(ops.read()?, Op::End) && ops.eof(), "extended element offset unsupported");
++                    let funcs = match segment.items {
++                        p::ElementItems::Functions(reader) => reader.into_iter().collect::<p::Result<Vec<_>>>()?,
++                        _ => bail!("expression/null elements unsupported"),
++                    };
++                    let end = u64::from(offset) + funcs.len() as u64;
++                    ensure!(end <= u64::from(u32::MAX), "element range overflow");
++                    for old in &image.segments {
++                        // Distinct imported table indices may resolve to the
++                        // same host table, even under different import names.
++                        // Ownership changes initialization order, so overlapping
++                        // slots are unsafe across every imported table index.
++                        ensure!(funcs.is_empty() || old.funcs.is_empty() || end <= u64::from(old.offset) ||
++                            u64::from(offset) >= u64::from(old.offset) + old.funcs.len() as u64,
++                            "overlapping element segments unsupported across potentially aliased imported tables");
++                    }
++                    image.segments.push(Segment { table, offset, funcs });
++                },
++                Payload::CodeSectionStart { .. } | Payload::End(_) => (),
++                Payload::CodeSectionEntry(body) => image.bodies.push(body),
++                Payload::CustomSection(reader) => image.customs.push(reader.name().to_string()),
++                _ => bail!("unsupported section: defined tables/memories/tags, data, data-count, or start"),
++            }
++        }
++        ensure!(!image.function_types.is_empty(), "no defined functions");
++        ensure!(image.bodies.len() == image.function_types.len(), "function/code mismatch");
++        ensure!(image.memories >= 1, "an imported memory 0 is required for WASI caller access");
++        for export in &image.exports {
++            ensure!(!(export.name == "memory" && (export.kind != p::ExternalKind::Memory || export.index != 0)), "conflicting memory export");
++            ensure!(!(0..image.global_types.len()).any(|n| export.name == global_name(n)), "reserved state export name");
++        }
++        Ok(image)
++    }
++
++    fn imports(&self, shard: bool) -> Result<e::ImportSection> {
++        let mut result = e::ImportSection::new();
++        let mut reencoder = RoundtripReencoder;
++        for import in &self.imports {
++            result.import(import.module, import.name, reencoder.entity_type(import.ty)?);
++        }
++        if shard {
++            result.import(DISPATCH, "functions", e::TableType { element_type: e::RefType::FUNCREF,
++                table64: false, minimum: self.bodies.len() as u64, maximum: Some(self.bodies.len() as u64), shared: false });
++            for (n, ty) in self.global_types.iter().enumerate() {
++                result.import(STATE, &global_name(n), e::EntityType::Global(reencoder.global_type(*ty)?));
++            }
++        }
++        Ok(result)
++    }
++
++    fn exports(&self, owned: Option<Range<u32>>) -> Result<(e::ExportSection, Vec<String>)> {
++        let mut result = e::ExportSection::new();
++        let mut names = vec![];
++        for export in &self.exports {
++            let index = if export.kind == p::ExternalKind::Func {
++                if export.index < self.imported_functions {
++                    if owned.is_some() { continue; }
++                    export.index
++                } else if let Some(range) = &owned {
++                    let ordinal = export.index - self.imported_functions;
++                    if !range.contains(&ordinal) { continue; }
++                    self.imported_functions + ordinal - range.start
++                } else { continue; }
++            } else {
++                if owned.is_some() && export.name != "memory" { continue; }
++                export.index
++            };
++            result.export(export.name, RoundtripReencoder.export_kind(export.kind)?, index);
++            names.push(export.name.to_string());
++        }
++        if !names.iter().any(|name| name == "memory") {
++            result.export("memory", e::ExportKind::Memory, 0); names.push("memory".to_string());
++        }
++        if owned.is_none() {
++            for n in 0..self.global_types.len() {
++                let name = global_name(n);
++                result.export(&name, e::ExportKind::Global, self.imported_globals + n as u32);
++                names.push(name);
++            }
++        }
++        Ok((result, names))
++    }
++
++    fn elements(&self, owned: Option<&Range<u32>>) -> e::ElementSection {
++        let mut elements = e::ElementSection::new();
++        for segment in &self.segments {
++            // Runs avoid writing another shard's slots, including temporary nulls.
++            let mut cursor = 0;
++            while cursor < segment.funcs.len() {
++                let belongs = |f: u32| match owned {
++                    Some(range) => f >= self.imported_functions && range.contains(&(f - self.imported_functions)),
++                    None => f < self.imported_functions,
++                };
++                if !belongs(segment.funcs[cursor]) { cursor += 1; continue; }
++                let start = cursor;
++                let mut funcs = vec![];
++                while cursor < segment.funcs.len() && belongs(segment.funcs[cursor]) {
++                    let f = segment.funcs[cursor];
++                    funcs.push(match owned { Some(range) => f - range.start, None => f });
++                    cursor += 1;
++                }
++                elements.active(Some(segment.table), &e::ConstExpr::i32_const((segment.offset + start as u32) as i32),
++                    e::Elements::Functions(Cow::Owned(funcs)));
++            }
++        }
++        if let Some(range) = owned {
++            elements.active(Some(self.tables), &e::ConstExpr::i32_const(range.start as i32),
++                e::Elements::Functions(Cow::Owned((0..range.len() as u32).map(|n| self.imported_functions + n).collect())));
++        }
++        elements
++    }
++
++    fn module(&self, owned: Option<Range<u32>>, calls: &mut u64) -> Result<(Vec<u8>, Vec<String>)> {
++        let mut module = e::Module::new();
++        module.section(&e::RawSection { id: 1, data: &self.data[self.types.clone()] });
++        module.section(&self.imports(owned.is_some())?);
++        if let Some(range) = &owned {
++            let mut functions = e::FunctionSection::new();
++            for n in range.clone() { functions.function(self.function_types[n as usize]); }
++            module.section(&functions);
++        } else if let Some(range) = &self.globals {
++            module.section(&e::RawSection { id: 6, data: &self.data[range.clone()] });
++        }
++        let (exports, names) = self.exports(owned.clone())?;
++        module.section(&exports);
++        let elements = self.elements(owned.as_ref());
++        if !elements.is_empty() { module.section(&elements); }
++        if let Some(range) = owned {
++            let mut code = e::CodeSection::new();
++            for ordinal in range.clone() {
++                let body = &self.bodies[ordinal as usize];
++                let mut ops = body.get_operators_reader()?;
++                let mut rewritten = Vec::new();
++                let mut copied = body.range().start;
++                while !ops.eof() {
++                    let start = ops.original_position();
++                    let op = ops.read()?;
++                    match op {
++                        Op::Call { function_index } | Op::ReturnCall { function_index } => {
++                            let tail = matches!(op, Op::ReturnCall { .. });
++                            if function_index < self.imported_functions { continue; }
++                            rewritten.extend_from_slice(&self.data[copied..start]);
++                            let dest = function_index - self.imported_functions;
++                            if range.contains(&dest) {
++                                if tail { e::Instruction::ReturnCall(self.imported_functions + dest - range.start) }
++                                else { e::Instruction::Call(self.imported_functions + dest - range.start) }.encode(&mut rewritten);
++                            } else {
++                                e::Instruction::I32Const(dest as i32).encode(&mut rewritten);
++                                let ty = self.function_types[dest as usize];
++                                if tail { e::Instruction::ReturnCallIndirect { type_index: ty, table_index: self.tables } }
++                                else { e::Instruction::CallIndirect { type_index: ty, table_index: self.tables } }.encode(&mut rewritten);
++                                *calls += 1;
++                            }
++                            copied = ops.original_position();
++                        }
++                        Op::RefFunc { .. } => bail!("ref.func in body {ordinal} unsupported; nullable table.get is not a typed replacement"),
++                        Op::TableInit { .. } | Op::ElemDrop { .. } => bail!("element-index instructions in body {ordinal} unsupported"),
++                        _ => (),
++                    }
++                }
++                rewritten.extend_from_slice(&self.data[copied..body.range().end]);
++                code.raw(&rewritten);
++            }
++            module.section(&code);
++        }
++        let bytes = module.finish();
++        validate(&bytes).context("derived module validation")?;
++        Ok((bytes, names))
++    }
++}
++
++fn write_module(out: &Path, filename: &str, bytes: Vec<u8>, names: Vec<String>) -> Result<Value> {
++    let record = json!({"file": filename, "path": out.join(filename), "bytes": bytes.len(), "sha256": hash(&bytes), "exports": names});
++    let path = out.join(filename);
++    let mut file = fs::File::create(&path)?;
++    std::io::Write::write_all(&mut file, &bytes)?;
++    file.sync_all()?;
++    Ok(record)
++}
++
++fn run() -> Result<()> {
++    let mut input = None; let mut out = None; let mut shards = 8usize; let mut name = "swift-frontend".to_string();
++    let mut args = std::env::args().skip(1);
++    while let Some(arg) = args.next() {
++        match arg.as_str() {
++            "--input" => input = args.next().map(PathBuf::from),
++            "--out" => out = args.next().map(PathBuf::from),
++            "--shards" => shards = args.next().context("--shards value")?.parse()?,
++            "--name" => name = args.next().context("--name value")?,
++            _ => bail!("usage: wisp-swift-shard --input MODULE --out NEW_DIRECTORY [--shards 8] [--name swift-frontend]"),
++        }
++    }
++    let input = fs::canonicalize(input.context("--input required")?)?;
++    let requested_out = out.context("--out required")?;
++    let parent = requested_out.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
++    fs::create_dir_all(parent)?;
++    let out = fs::canonicalize(parent)?.join(requested_out.file_name().context("output directory name required")?);
++    ensure!(!out.exists(), "output must not exist; publication is an atomic directory rename");
++    ensure!(shards > 0 && shards <= 1024, "shards must be 1..1024");
++    let data = fs::read(&input)?;
++    let image = Image::read(&data)?;
++    ensure!(shards <= image.bodies.len(), "more shards than functions");
++    let temporary = out.with_file_name(format!(".{}.pending-{}", out.file_name().unwrap().to_string_lossy(), std::process::id()));
++    fs::create_dir(&temporary)?;
++    let result = (|| -> Result<Value> {
++        let mut cross_calls = 0;
++        let (bytes, exports) = image.module(None, &mut cross_calls)?;
++        let mut state = write_module(&temporary, "state.wasm", bytes, exports)?;
++        state["path"] = json!(out.join("state.wasm"));
++        let mut parts = vec![];
++        for n in 0..shards {
++            let range = (image.bodies.len() * n / shards) as u32..(image.bodies.len() * (n + 1) / shards) as u32;
++            let (bytes, exports) = image.module(Some(range.clone()), &mut cross_calls)?;
++            let filename = format!("shard-{n:03}.wasm");
++            let mut part = write_module(&temporary, &filename, bytes, exports)?;
++            part["path"] = json!(out.join(&filename));
++            part["definedFunctionStart"] = json!(range.start);
++            part["definedFunctionEndExclusive"] = json!(range.end);
++            part["definedFunctions"] = json!(range.end - range.start);
++            parts.push(part);
++        }
++        let tool = fs::read(std::env::current_exe()?)?;
++        let total: u64 = std::iter::once(&state).chain(parts.iter()).map(|p| p["bytes"].as_u64().unwrap()).sum();
++        let mut load_order = vec!["original-primary".to_string(), "state.wasm".to_string()];
++        load_order.extend(parts.iter().map(|p| p["file"].as_str().unwrap().to_string()));
++        Ok(json!({"schemaVersion": 1, "kind": "wisp-exact-image-function-shards", "name": name,
++            "source": input, "sourceSha256": hash(&data), "sourceBytes": data.len(),
++            "toolSha256": hash(&tool), "wasmparserVersion": "0.245.1", "wasmEncoderVersion": "0.245.1",
++            "nativeBootstrapOnly": true, "nativeApplicationCompilerUsed": false,
++            "definedFunctions": image.bodies.len(), "importedFunctions": image.imported_functions,
++            "originalImports": image.imports.len(), "importedGlobals": image.imported_globals,
++            "definedGlobals": image.global_types.len(), "originalElementSegments": image.segments.len(),
++            "rewrittenCrossShardCalls": cross_calls, "totalModuleBytes": total,
++            "dispatchTable": {"module": DISPATCH, "name": "functions", "element": "funcref",
++                "minimum": image.bodies.len(), "maximum": image.bodies.len(), "table64": false,
++                "shared": false, "shardTableIndex": image.tables, "initialValue": "null"},
++            "stateNamespace": STATE, "globalExports": (0..image.global_types.len()).map(global_name).collect::<Vec<_>>(),
++            "loadOrder": load_order, "state": state, "shards": parts,
++            "droppedCustomSections": image.customs,
++            "invariants": ["original imports, type indices, memory/table/tag/global indices preserved",
++                "defined globals initialized exactly once by state; every shard imports those same globals",
++                "every original defined function occurs exactly once; cross-shard direct calls use dedicated dispatch table",
++                "original active element slots written only by their function owner; no shard writes null over another shard",
++                "all shards export memory 0 for WASI immediate-caller access",
++                "instantiate primary, state, every shard before invoking any guest function; do not expose or modify dispatch table",
++                "all source and output modules validated without JIT; custom metadata removed"]}))
++    })();
++    match result {
++        Ok(manifest) => {
++            let manifest_bytes = serde_json::to_vec_pretty(&manifest)?;
++            let mut file = fs::File::create(temporary.join("manifest.json"))?;
++            std::io::Write::write_all(&mut file, &manifest_bytes)?; file.sync_all()?;
++            // Another successful writer must never be overwritten.
++            ensure!(!out.exists(), "output appeared during transformation");
++            fs::rename(&temporary, &out)?;
++            println!("{}", serde_json::to_string(&manifest)?);
++            Ok(())
++        }
++        Err(error) => { let _ = fs::remove_dir_all(&temporary); Err(error) }
++    }
++}
++fn main() { if let Err(error) = run() { eprintln!("wisp-swift-shard: {error:#}"); std::process::exit(1); } }
+diff --git a/swift/shard_tool/test_shard.py b/swift/shard_tool/test_shard.py
+new file mode 100644
+index 0000000..1cd879c
+--- /dev/null
++++ b/swift/shard_tool/test_shard.py
+@@ -0,0 +1,292 @@
++#!/usr/bin/env python3
++"""Small executable ABI fixtures. Uses the external Wasmtime 49 host only.
++
++Run directly; the shared memory lock covers Cargo, transformation and small JITs.
++Scratch and results live here, outside installed distributions.
++"""
++import json
++from copy import deepcopy
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++from unittest.mock import patch
++
++HERE = Path(__file__).resolve().parent
++sys.path.insert(0, str(HERE.parent))
++sys.path.insert(0, "/home/luap/vise/.tools/shared-hosts/wasmtime-python-49.0.0")
++import shard
++import wasmtime as w
++
++WAT = r'''(module
++  (import "env" "memory" (memory 1))
++  (import "env" "table" (table 32 funcref))
++  (import "env" "bump" (func $bump (param i32) (result i32)))
++  (import "env" "base" (global $base i32))
++  (global $counter (export "counter") (mut i32) (global.get $base))
++  (global $fixed (export "fixed") i32 (i32.const 17))
++  (func $even (export "even") (param i32) (result i32)
++    local.get 0 i32.eqz
++    if (result i32) i32.const 1
++    else local.get 0 i32.const 1 i32.sub call $odd end)
++  (func $run (export "run") (param i32) (result i32)
++    local.get 0 call $even
++    local.get 0 call $memory i32.add
++    i32.const 3 call_indirect (result i32) i32.add
++    call $bump)
++  (func $odd (export "odd") (param i32) (result i32)
++    local.get 0 i32.eqz
++    if (result i32) i32.const 0
++    else local.get 0 i32.const 1 i32.sub call $even end)
++  (func $memory (export "memory_work") (param i32) (result i32)
++    i32.const 4 local.get 0 i32.store
++    i32.const 4 i32.load)
++  (func $callback (export "callback") (result i32)
++    global.get $counter i32.const 2 i32.add global.set $counter
++    global.get $counter global.get $fixed i32.add)
++  (func $pair (export "pair") (result i32 i64)
++    call $callback i64.const 123456789)
++  (func $pairuser (export "pairuser") (result i32)
++    call $pair drop)
++  (elem (i32.const 2) func $even $callback $odd $bump)
++  (export "bump_alias" (func $bump))
++  (export "table_alias" (table 0))
++  (export "memory" (memory 0)))'''
++
++
++def context(engine):
++    store = w.Store(engine)
++    linker = w.Linker(engine)
++    memory = w.Memory(store, w.MemoryType(w.Limits(1, None)))
++    table = w.Table(store, w.TableType(w.ValType.funcref(), w.Limits(256, None)), None)
++    callback = w.Func(store, w.FuncType([w.ValType.i32()], [w.ValType.i32()]), lambda n: n + 1000)
++    for name, value in [("memory", memory), ("table", table), ("bump", callback),
++                        ("base", w.Global(store, w.GlobalType(w.ValType.i32(), False), 10))]:
++        linker.define(store, "env", name, value)
++    return store, linker, memory, table
++
++
++def check_runtime(engine, original, manifest, offset=2):
++    store1, linker1, mem1, table1 = context(engine)
++    original_instance = linker1.instantiate(store1, w.Module.from_file(engine, str(original)))
++    exp1 = original_instance.exports(store1)
++    store2, linker2, mem2, table2 = context(engine)
++    dt = manifest["dispatchTable"]
++    dispatch = w.Table(store2, w.TableType(w.ValType.funcref(), w.Limits(dt["minimum"], dt["maximum"])), None)
++    linker2.define(store2, dt["module"], dt["name"], dispatch)
++    state = linker2.instantiate(store2, w.Module.from_file(engine, manifest["state"]["path"]))
++    linker2.define_instance(store2, manifest["stateNamespace"], state)
++    exp2 = dict(state.exports(store2))
++    instances = [state]
++    for part in manifest["shards"]:
++        instance = linker2.instantiate(store2, w.Module.from_file(engine, part["path"]))
++        instances.append(instance)
++        exp2.update(instance.exports(store2))
++        assert instance.exports(store2)["memory"].size(store2) == 1
++    for n in [0, 1, 2, 5, 12, 21, 40]:
++        for name in ["even", "odd", "run", "memory_work", "bump_alias"]:
++            assert exp1[name](store1, n) == exp2[name](store2, n), (name, n)
++        for name in ["pair", "pairuser", "callback"]:
++            assert exp1[name](store1) == exp2[name](store2), name
++        for name in ["counter", "fixed"]:
++            assert exp1[name].value(store1) == exp2[name].value(store2), name
++        assert mem1.read(store1) == mem2.read(store2)
++    for slot, args in [(offset, [9]), (offset + 1, []), (offset + 2, [8]), (offset + 3, [123])]:
++        assert table1.get(store1, slot)(store1, *args) == table2.get(store2, slot)(store2, *args)
++    assert all(dispatch.get(store2, n) is not None for n in range(dt["minimum"]))
++
++
++def explicit_table_zero(data):
++    """Change element flag 0 to flag 2/table 0, matching the real backend."""
++    def read(at):
++        value, shift = 0, 0
++        while True:
++            byte = data[at]; at += 1
++            value |= (byte & 127) << shift
++            if byte < 128: return value, at
++            shift += 7
++    def leb(value):
++        result = bytearray()
++        while True:
++            byte = value & 127; value >>= 7
++            result.append(byte | (128 if value else 0))
++            if not value: return result
++    at = 8
++    while at < len(data):
++        kind = data[at]; size, start = read(at + 1); end = start + size
++        if kind == 9:
++            count, flag = read(start)
++            assert count == 1 and data[flag] == 0
++            assert data[flag + 1] == 0x41
++            _, expr_end = read(flag + 2)
++            assert data[expr_end] == 0x0b
++            payload = data[start:flag] + b"\x02\x00" + data[flag+1:expr_end+1] + b"\x00" + data[expr_end+1:end]
++            return data[:at] + b"\x09" + leb(len(payload)) + payload + data[end:]
++        at = end
++    raise AssertionError("no element section")
++
++
++def check_manifest_rejections(source, out, record, checks):
++    """Mutate only metadata, keeping every actual module and tool pin intact."""
++    mutations = {}
++    bad = deepcopy(record); bad["shards"][1] = deepcopy(bad["shards"][0]); mutations["duplicate-part"] = bad
++    bad = deepcopy(record); bad["shards"][1]["path"] = bad["shards"][0]["path"]; mutations["duplicate-path"] = bad
++    bad = deepcopy(record); bad["shards"][1]["definedFunctionStart"] += 1; bad["shards"][1]["definedFunctions"] -= 1
++    mutations["missing-range"] = bad
++    bad = deepcopy(record); bad["shards"][1]["definedFunctionStart"] -= 1; bad["shards"][1]["definedFunctions"] += 1
++    mutations["overlapping-range"] = bad
++    bad = deepcopy(record); bad["shards"][-1]["definedFunctionEndExclusive"] -= 1; bad["shards"][-1]["definedFunctions"] -= 1
++    mutations["missing-final-range"] = bad
++    bad = deepcopy(record); bad["shards"][0]["definedFunctions"] += 1; mutations["wrong-function-count"] = bad
++    bad = deepcopy(record); bad["loadOrder"][2:4] = reversed(bad["loadOrder"][2:4]); mutations["wrong-load-order"] = bad
++    bad = deepcopy(record); bad["globalExports"][0] = "wrong"; mutations["wrong-global-names"] = bad
++    bad = deepcopy(record); bad["state"]["exports"].remove(bad["globalExports"][0]); mutations["missing-state-global"] = bad
++    bad = deepcopy(record); bad["stateNamespace"] = "wrong"; mutations["wrong-state-namespace"] = bad
++    bad = deepcopy(record); bad["dispatchTable"]["minimum"] -= 1; mutations["wrong-table-type"] = bad
++    bad = deepcopy(record); bad["state"]["path"] = str(out / ".." / out.name / "state.wasm")
++    mutations["noncanonical-path"] = bad
++    bad = deepcopy(record); bad["totalModuleBytes"] += 1; mutations["wrong-total-bytes"] = bad
++    manifest_path = out / "manifest.json"
++    original = manifest_path.read_bytes()
++    try:
++        for name, bad in mutations.items():
++            manifest_path.write_text(json.dumps(bad))
++            with patch("subprocess.run", side_effect=AssertionError("verify invoked a process")):
++                try:
++                    shard.verify(source, out, len(record["shards"]), record["name"], tool_sha256=record["toolSha256"])
++                except ValueError as error:
++                    checks.append({"fixture": "manifest-" + name, "rejected": str(error)})
++                else:
++                    raise AssertionError("modified manifest accepted: " + name)
++    finally:
++        manifest_path.write_bytes(original)
++    assert shard.verify(source, out, len(record["shards"]), record["name"], tool_sha256=record["toolSha256"]) == record
++
++
++def check_aliased_tables(engine, binary, scratch, checks):
++    # Original writes b then a. With one function per owner, owner-order writes
++    # a then b if table aliases are ignored. Test both distinct and equal names.
++    for second in ["table-alias", "table"]:
++        wat = f'''(module
++          (import "env" "memory" (memory 1))
++          (import "env" "table" (table 2 funcref))
++          (import "env" "{second}" (table 2 funcref))
++          (func $a (result i32) i32.const 11)
++          (func $b (result i32) i32.const 22)
++          (func (export "read") (result i32) i32.const 0 call_indirect (result i32))
++          (elem (table 0) (i32.const 0) func $b)
++          (elem (table 1) (i32.const 0) func $a))'''
++        source = scratch / ("alias-" + second + ".wasm")
++        source.write_bytes(w.wat2wasm(wat))
++        store, linker, _, table = context(engine)
++        if second != "table": linker.define(store, "env", second, table)
++        instance = linker.instantiate(store, w.Module.from_file(engine, str(source)))
++        assert instance.exports(store)["read"](store) == 11
++        assert table.get(store, 0)(store) == 11
++        out = scratch / ("alias-" + second + "-parts")
++        if out.exists(): shutil.rmtree(out)
++        result = subprocess.run([str(binary), "--input", str(source), "--out", str(out), "--shards", "3"], capture_output=True, text=True)
++        assert result.returncode != 0 and "potentially aliased" in result.stderr and not out.exists()
++        assert not list(scratch.glob(f".{out.name}.pending-*"))
++        checks.append({"fixture": "aliased-import-" + second, "originalCallback": 11, "rejected": result.stderr.strip()})
++
++
++def main():
++    scratch = HERE / "fixture-cache"
++    scratch.mkdir(exist_ok=True)
++    with shard.memory_lock():
++        binary = shard.build(lock_held=True)
++        config = w.Config(); config.parallel_compilation = False
++        engine = w.Engine(config)
++        original = scratch / "fixture.wasm"
++        original.write_bytes(w.wat2wasm(WAT))
++        checks = []
++        for count in [1, 2, 3, 7]:
++            out = scratch / f"parts-{count}"
++            if out.exists(): shutil.rmtree(out)
++            record = shard.ensure(original, out, count, "fixture", lock_held=True)
++            check_runtime(engine, original, record)
++            checks.append({"fixture": "globals-memory-elements-imports-recursion-results", "shards": count,
++                           "crossCalls": record["rewrittenCrossShardCalls"], "bytes": record["totalModuleBytes"]})
++        # Exercise a positive offset whose signed encoding needs two bytes.
++        large_wat = WAT.replace("(table 32 funcref)", "(table 256 funcref)")
++        large_wat = large_wat.replace("(i32.const 2) func", "(i32.const 130) func")
++        large_wat = large_wat.replace("i32.const 3 call_indirect", "i32.const 131 call_indirect")
++        original = scratch / "large-offset.wasm"
++        original.write_bytes(w.wat2wasm(large_wat))
++        out = scratch / "large-offset-parts"
++        if out.exists(): shutil.rmtree(out)
++        record = shard.ensure(original, out, 3, "large-offset", lock_held=True)
++        check_runtime(engine, original, record, offset=130)
++        checks.append({"fixture": "signed-leb-element-offset-130", "shards": 3})
++        source = scratch / "explicit-table-zero.wasm"
++        source.write_bytes(explicit_table_zero(w.wat2wasm(large_wat)))
++        out = scratch / "explicit-table-zero-parts"
++        if out.exists(): shutil.rmtree(out)
++        record = shard.ensure(source, out, 3, "explicit-table-zero", lock_held=True)
++        check_runtime(engine, source, record, offset=130)
++        with patch("subprocess.run", side_effect=AssertionError("read-only verify invoked a process")):
++            assert shard.verify(source, out, 3, "explicit-table-zero") == record
++        target = Path(record["shards"][0]["path"])
++        correct = target.read_bytes()
++        target.write_bytes(correct[:-1] + bytes([correct[-1] ^ 1]))
++        try:
++            try: shard.verify(source, out, 3, "explicit-table-zero")
++            except ValueError: pass
++            else: raise AssertionError("modified artifact was accepted")
++        finally: target.write_bytes(correct)
++        checks.append({"fixture": "explicit-table-zero-offset-130-and-read-only-verification", "shards": 3})
++        check_manifest_rejections(source, out, record, checks)
++        check_aliased_tables(engine, binary, scratch, checks)
++        # Tail calls use a separate fixture so its engine support is explicit.
++        tail = scratch / "tail.wasm"
++        tail.write_bytes(w.wat2wasm('''(module (import "env" "memory" (memory 1))
++          (func $a (export "a") (param i32) (result i32) local.get 0 return_call $b)
++          (func $b (export "b") (param i32) (result i32) local.get 0 i32.const 5 i32.add))'''))
++        out = scratch / "tail-parts"
++        if out.exists(): shutil.rmtree(out)
++        record = shard.ensure(tail, out, 2, "tail", lock_held=True)
++        store, linker, _, _ = context(engine)
++        dt = record["dispatchTable"]
++        linker.define(store, dt["module"], dt["name"], w.Table(store, w.TableType(w.ValType.funcref(), w.Limits(2, 2)), None))
++        state = linker.instantiate(store, w.Module.from_file(engine, record["state"]["path"]))
++        linker.define_instance(store, record["stateNamespace"], state)
++        instances = [linker.instantiate(store, w.Module.from_file(engine, part["path"])) for part in record["shards"]]
++        assert instances[0].exports(store)["a"](store, 37) == 42
++        checks.append({"fixture": "cross-shard-tail-call", "result": 42})
++        rejects = {
++            "ref-func": '''(module (import "env" "memory" (memory 1))
++                (func $a (result funcref) ref.func $a) (elem declare func $a))''',
++            "start": '''(module (import "env" "memory" (memory 1)) (func $a) (start $a))''',
++            "overlap": '''(module (import "env" "memory" (memory 1)) (import "env" "table" (table 2 funcref))
++                (func $a) (elem (i32.const 0) $a) (elem (i32.const 0) $a))''',
++            "global-offset": '''(module (import "env" "memory" (memory 1)) (import "env" "table" (table 2 funcref))
++                (import "env" "base" (global i32)) (func $a) (elem (global.get 0) $a))''',
++            "global-ref": '''(module (import "env" "memory" (memory 1)) (import "env" "table" (table 2 funcref))
++                (global funcref (ref.func $a)) (func $a) (elem (i32.const 0) $a))''',
++            "element-index": '''(module (import "env" "memory" (memory 1)) (import "env" "table" (table 2 funcref))
++                (func $a i32.const 0 i32.const 0 i32.const 0 table.init 0) (elem (i32.const 0) $a))''',
++        }
++        for name, wat in rejects.items():
++            source, out = scratch / (name + ".wasm"), scratch / (name + "-parts")
++            source.write_bytes(w.wat2wasm(wat))
++            if out.exists(): shutil.rmtree(out)
++            result = subprocess.run([str(binary), "--input", str(source), "--out", str(out), "--shards", "1"], capture_output=True, text=True)
++            assert result.returncode != 0 and not out.exists(), name
++            assert not list(scratch.glob(f".{out.name}.pending-*")), name
++            checks.append({"fixture": name, "rejected": result.stderr.strip()})
++        # A reference in an otherwise supported active function-list module must
++        # reach the body-specific rejection, rather than the declared-element guard.
++        source = scratch / "body-ref.wasm"
++        source.write_bytes(w.wat2wasm('''(module (import "env" "memory" (memory 1))
++          (import "env" "table" (table 2 funcref)) (func $a (result funcref) ref.func $a)
++          (elem (i32.const 0) func $a))'''))
++        out = scratch / "body-ref-parts"
++        result = subprocess.run([str(binary), "--input", str(source), "--out", str(out), "--shards", "1"], capture_output=True, text=True)
++        assert result.returncode != 0 and "ref.func in body" in result.stderr and not out.exists()
++        checks.append({"fixture": "body-ref", "rejected": result.stderr.strip()})
++        (scratch / "results.json").write_text(json.dumps(checks, indent=2) + "\n")
++        print(json.dumps(checks, indent=2))
++
++
++if __name__ == "__main__": main()

@@ -1,0 +1,10 @@
+[package]
+name = "wisp-arti-socks"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+tor-socksproto = { version = "=0.47.0", features = ["client-handshake"] }

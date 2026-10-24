@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "rustVersion": "1.99.1",
+  "applicationTarget": "wasm32-wasip1",
+  "compilerHost": "wasm32-wasip3",
+  "runnerPath": "/home/luap/vise-buildtools/rust/dist/compiler/scripts/runner.py",
+  "originalRunnerSha256": "d5ad9ce8282f16084067adce8b7cbbd158aa749358f51f3c79437ba99b8fba36",
+  "runnerSha256": "26f23d4690f77ced4c52ac518a81acad7b32e813274fee98ebdaab0370582546",
+  "patchSha256": "d0f6fde1a9debaa31770193c56380d08d1991cbc158704c4d659b64b94668257",
+  "testsPassed": 42,
+  "patch": "patches/rust-cargo-compatibility.patch",
+  "policySuiteTestsPassed": 118
+}

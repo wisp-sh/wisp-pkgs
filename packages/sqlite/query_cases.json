@@ -1,0 +1,136 @@
+[
+  {
+    "name": "NUL and binary bytes",
+    "sql": "SELECT 'a'||char(0)||'b' AS s, x'00ff' AS b, x'ff' AS high, x'' AS empty;",
+    "expected": {
+      "rows": [
+        {
+          "s": "a\u0000b",
+          "b": {
+            "blob": "00ff"
+          },
+          "high": {
+            "blob": "ff"
+          },
+          "empty": {
+            "blob": ""
+          }
+        }
+      ],
+      "changes": 0
+    },
+    "rawContains": "\\u0000"
+  },
+  {
+    "name": "numeric text and multiple statements",
+    "sql": "-- comment\nSELECT 9223372036854775807 AS n, -1 AS negative, 1.25 AS real, NULL AS missing; SELECT '' AS empty; -- tail",
+    "expected": {
+      "rows": [
+        {
+          "n": "9223372036854775807",
+          "negative": "-1",
+          "real": "1.25",
+          "missing": null
+        },
+        {
+          "empty": ""
+        }
+      ],
+      "changes": 0
+    }
+  },
+  {
+    "name": "valid UTF-8 boundaries and controls",
+    "sql": "SELECT CAST(x'007fc280dfbfe0a080ed9fbfee8080efbfbff0908080f48fbfbf225c0a' AS TEXT) AS s;",
+    "expected": {
+      "rows": [
+        {
+          "s": "\u0000\u007f\u0080\u07ff\u0800\ud7ff\ue000\uffff\ud800\udc00\udbff\udfff\"\\\n"
+        }
+      ],
+      "changes": 0
+    }
+  },
+  {
+    "name": "invalid leading bytes",
+    "sql": "SELECT CAST(x'80bfc0c1f5ff' AS TEXT) AS s;",
+    "expected": {
+      "rows": [
+        {
+          "s": "\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd"
+        }
+      ],
+      "changes": 0
+    }
+  },
+  {
+    "name": "overlong sequences",
+    "sql": "SELECT CAST(x'c080e08080f0808080' AS TEXT) AS s;",
+    "expected": {
+      "rows": [
+        {
+          "s": "\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd"
+        }
+      ],
+      "changes": 0
+    }
+  },
+  {
+    "name": "surrogates and out of range",
+    "sql": "SELECT CAST(x'eda080f4908080' AS TEXT) AS s;",
+    "expected": {
+      "rows": [
+        {
+          "s": "\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd"
+        }
+      ],
+      "changes": 0
+    }
+  },
+  {
+    "name": "truncated sequences",
+    "sql": "SELECT CAST(x'e282' AS TEXT) AS s;",
+    "expected": {
+      "rows": [
+        {
+          "s": "\ufffd\ufffd"
+        }
+      ],
+      "changes": 0
+    }
+  },
+  {
+    "name": "invalid continuation and recovery",
+    "sql": "SELECT CAST(x'e228a161f0908062' AS TEXT) AS s;",
+    "expected": {
+      "rows": [
+        {
+          "s": "\ufffd(\ufffda\ufffd\ufffd\ufffdb"
+        }
+      ],
+      "changes": 0
+    }
+  },
+  {
+    "name": "invalid UTF-8 error message",
+    "sql": "CREATE TABLE t(v); CREATE TRIGGER fail BEFORE INSERT ON t BEGIN SELECT RAISE(ABORT,CAST(x'ff' AS TEXT)); END; INSERT INTO t VALUES(1);",
+    "expected": {
+      "error": "\ufffd"
+    }
+  },
+  {
+    "name": "SQL input NUL rejected",
+    "sql": "SELECT 1 AS n;\u0000 SELECT 2 AS n;",
+    "expected": {
+      "error": "SQL input contains NUL"
+    }
+  },
+  {
+    "name": "empty SQL",
+    "sql": "",
+    "expected": {
+      "rows": [],
+      "changes": 0
+    }
+  }
+]
