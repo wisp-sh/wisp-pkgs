@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Build, verify and package CPDF with pinned Wasm compiler sources
-        uses: wisp-sh/wisp-buildtools/.github/actions/cpdf-build@7894482c75c7c7532a78f9e5796cfe2a8000de93
+        uses: wisp-sh/wisp-buildtools/.github/actions/cpdf-build@35f4835622459eb5b5622e0e6ea7e13f4608d0bd
         with:
           package-directory: ${{ github.workspace }}/cpdf
           output-directory: ${{ runner.temp }}/wisp-command-downloads
