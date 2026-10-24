@@ -7,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
@@ -34,41 +33,23 @@ def main():
         for relative, expected in source['bootstrapSourceSha256'].items():
             if digest(javascript / relative) != expected:
                 raise ValueError(f'compiler bootstrap source changed: {relative}')
-        version = subprocess.check_output(['rustc', '--version'], text=True, env=env).strip()
-        if version != 'rustc 1.99.0 (b940084d7 2026-09-28)':
-            raise ValueError('compiler guest bootstrap needs rustc 1.99.0; found ' + version)
-        env['CARGO_TARGET_DIR'] = str(javascript / '.toolchains/cargo-target')
-        command = ['cargo', 'build', '--manifest-path', javascript / 'tools/componentize-wasi/Cargo.toml',
-                   '--release', '--locked', '--target', 'wasm32-wasip1', '-j', '2']
+        # Keep path remapping and verification identical to compiler CI.
+        command = [sys.executable, javascript / 'bootstrap.py', '--rebuild', '--go', args.go]
         if args.offline:
             command.append('--offline')
-        run(command, out=out, label='bootstrap-componentizer', report=report, env=env, timeout=1800)
-        shutil.copyfile(Path(env['CARGO_TARGET_DIR']) / 'wasm32-wasip1/release/wisp-javascript-componentize.wasm',
-                        out / 'componentize.wasm')
-        command = [sys.executable, javascript / 'tools/build-esbuild-wasi.py', '--go', args.go,
-                   '--output', out / 'esbuild.wasm', '--receipt', out / 'esbuild-build.json']
-        if args.offline:
-            command.append('--offline')
-        run(command, out=out, label='bootstrap-esbuild', report=report, env=env, timeout=1800)
+        run(command, out=out, label='bootstrap-compilers', report=report, env=env, timeout=1800)
         sys.path.insert(0, str(tools))
         import wasm_tools
-        # This runs the shared Wasm validator, before replacing either guest.
+        # Retain verified copies without changing the compiler's locked inventory.
         os.environ.update(env)
         for name, expected in source['compilerGuests'].items():
             path = out / name
+            shutil.copyfile(javascript / '.toolchains/wasm' / name, path)
             run(wasm_tools.command('validate', path), out=out, label='validate-' + name,
                 report=report, env=env)
             if path.stat().st_size != expected['bytes'] or digest(path) != expected['sha256']:
                 raise ValueError(f'{name} differs from the verified bootstrap artifact; inspect {path}')
-        inventory = javascript / 'checksums/wasm-tools.json'
-        document = json.loads(inventory.read_text())
-        for name, expected in source['compilerGuests'].items():
-            staged = javascript / '.toolchains/wasm' / (name + '.pending')
-            shutil.copyfile(out / name, staged)
-            staged.replace(staged.with_name(name))
-            document['files']['.toolchains/wasm/' + name] = expected
-        shutil.copyfile(out / 'esbuild-build.json', javascript / '.toolchains/esbuild-build.json')
-        write_json(inventory, document)
+        shutil.copyfile(javascript / '.toolchains/esbuild-build.json', out / 'esbuild-build.json')
         report['status'] = 'passed'
         report['compilerGuests'] = source['compilerGuests']
     except Exception as error:

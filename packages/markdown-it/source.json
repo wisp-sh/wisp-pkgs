@@ -9,8 +9,8 @@
   "dependencyPolicy": "All runtime dependencies pinned by package-lock.json; source fetching uses Python and verifies SHA-512. No npm lifecycle scripts.",
   "compilerGuests": {
     "componentize.wasm": {
-      "bytes": 3486967,
-      "sha256": "88f4ba5baa801a3b2f6c1f4ed52b23a8253c3801cbb6e3fd3f751976f4d592a9"
+      "bytes": 3484791,
+      "sha256": "e390029c598a761f0694712fd1c0632b089d07b37c5f36874a43e7b9c14053cb"
     },
     "esbuild.wasm": {
       "bytes": 15269983,
@@ -26,7 +26,8 @@
     "tools/componentize-wasi/src/initialize.rs": "42252db37d3614070f080b3828141cb5010a60187d97964369d59db4ca654f03",
     "tools/componentize-wasi/src/main.rs": "d00c31eb57f36af7e6410d95aa4b69b669a410e935cb967c1f7ddabf97f83acf",
     "tools/componentize-wasi/src/stubwasi.rs": "2591db4ccccc9fce8b3d52ffa5edb3bf023d7e9965be35855ea6b99843681719",
-    "compile.py": "8d83ddc3a0dff320fc9aa94d9232df8ce63f157e185f2f8aef2d66b4f8ebccc5"
+    "compile.py": "abecea4c3a233893959b6e5971aa38c95f608c20b33cae85dacc374e49abf098",
+    "bootstrap.py": "70030852395074aece1bddea2146443f6895356da08e2cf7aafb2e506acbc5eb"
   },
   "runtimeNoticeSources": [
     {

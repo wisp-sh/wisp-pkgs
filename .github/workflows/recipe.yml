@@ -42,7 +42,7 @@ jobs:
       - name: Build pinned Wisp CLI, worker and library generators
         uses: wisp-sh/wisp/.github/actions/package-runtime@db9ed97be7a74589996485b9a9621ada04b2751b
       - name: Provision pinned application compilers
-        uses: wisp-sh/wisp-buildtools/.github/actions/package-build@66ea66d909b03200da0bbe3502fc71510156bea3
+        uses: wisp-sh/wisp-buildtools/.github/actions/package-build@886c8c8f4f9009071b4e85bfda54a83a4abc955e
         with:
           toolchain: ${{ inputs.toolchain }}
           recipe-root: ${{ github.workspace }}
