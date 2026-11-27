@@ -66,7 +66,8 @@ jobs:
           tar --exclude=.cargo-home/registry/src --exclude='.cargo-home/.package-cache*' \
             --exclude='.cargo-home/.global-cache*' \
             -cf "$RUNNER_TEMP/wisp-runtime-$RUNNER_OS-$RUNNER_ARCH.tar" \
-            target/debug/wisp target/debug/wisp-worker .tools LICENSE.txt .cargo-home
+            target/debug/wisp target/debug/wisp-worker .tools LICENSE.txt .cargo-home \
+            .npm/_cacache/content-v2
       - name: Save the Wisp runtime for package jobs
         id: artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a

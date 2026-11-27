@@ -61,13 +61,22 @@ jobs:
             printf 'WISP_WORKER=%s\n' "$wisp_root/target/debug/wisp-worker"
             printf 'WISP_NODE=%s\n' "$node_bin/node"
             printf 'WISP_JCO=%s\n' "$wisp_root/.tools/library-js/node_modules/.bin/jco"
+            printf 'WISP_NPM_CACHE=%s\n' "$wisp_root/.npm"
             printf 'CARGO_HOME=%s\n' "$wisp_root/.cargo-home"
           } >> "$GITHUB_ENV"
           printf '%s\n' "$node_bin" >> "$GITHUB_PATH"
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install 1.98.1 --profile minimal --target wasm32-unknown-unknown
       - name: Provision pinned application compilers
+        if: inputs.toolchain != 'java' && inputs.toolchain != 'kotlin'
         uses: wisp-sh/wisp-buildtools/.github/actions/package-build@35f4835622459eb5b5622e0e6ea7e13f4608d0bd
+        with:
+          toolchain: ${{ inputs.toolchain }}
+          recipe-root: ${{ github.workspace }}
+      - name: Provision pinned JVM application compilers
+        if: inputs.toolchain == 'java' || inputs.toolchain == 'kotlin'
+        # This revision includes the checksum-verified zlib archive fallback.
+        uses: wisp-sh/wisp-buildtools/.github/actions/package-build@b440a58280d4f4c44db19fc5f1720bc86b4527f3
         with:
           toolchain: ${{ inputs.toolchain }}
           recipe-root: ${{ github.workspace }}
