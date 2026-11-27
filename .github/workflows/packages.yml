@@ -61,6 +61,8 @@ jobs:
       - name: Build and bundle the pinned Wisp runtime
         working-directory: ${{ env.WISP_ROOT }}
         run: |
+          # Package recipes read the Wisp notice from LICENSE.txt.
+          cp LICENSE LICENSE.txt
           RUSTUP_TOOLCHAIN=1.98.1 cargo build --locked --offline -p wisp -p wisp-worker --jobs 2
           # Cargo can unpack registry sources offline from the cached crates.
           tar --exclude=.cargo-home/registry/src --exclude='.cargo-home/.package-cache*' \
