@@ -75,6 +75,18 @@ jobs:
           printf '%s\n' "$node_bin" >> "$GITHUB_PATH"
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install 1.98.1 --profile minimal --target wasm32-unknown-unknown
+      - name: Fetch the locked JVM zlib archive from its GitHub release
+        if: inputs.toolchain == 'java' || inputs.toolchain == 'kotlin'
+        working-directory: .ci/wisp-buildtools/jvm
+        run: |
+          read -r version checksum < <(python3 -c 'import json; zlib = json.load(open("toolchain.lock.json"))["zlib"]; print(zlib["version"], zlib["sha256"])')
+          mkdir -p .cache
+          archive=$(mktemp .cache/zlib.XXXXXX)
+          trap 'rm -f -- "$archive"' EXIT
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/madler/zlib/releases/download/v$version/zlib-$version.tar.gz" -o "$archive"
+          printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check -
+          mv "$archive" .cache/zlib.tar.gz
       - name: Provision pinned application compilers
         uses: ./.ci/wisp-buildtools/.github/actions/package-build
         with:
