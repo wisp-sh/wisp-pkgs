@@ -46,7 +46,8 @@ def fetch(crate, offline):
             raise RuntimeError(f'archive checksum mismatch: {target}')
         return target
     # Cargo's verified registry downloads are usable as an archive cache too.
-    for local in (Path.home() / '.cargo/registry/cache').glob('*/' + target.name):
+    cargo_home = Path(os.environ.get('CARGO_HOME', Path.home() / '.cargo'))
+    for local in (cargo_home / 'registry/cache').glob('*/' + target.name):
         if digest(local) == crate['sha256']:
             shutil.copyfile(local, target)
             return target

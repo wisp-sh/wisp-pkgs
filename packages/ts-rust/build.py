@@ -29,7 +29,8 @@ def fetch(record,cache,offline):
     for bundled in [ROOT/'source'/target.name,ROOT.parent/'source'/target.name]:
         if bundled.is_file() and digest(bundled)==record['sha256']:
             shutil.copyfile(bundled,target);return target
-    cached=next((p for p in (Path.home()/'.cargo/registry/cache').glob('*/'+target.name) if digest(p)==record['sha256']),None)
+    cargo_home = Path(os.environ.get('CARGO_HOME', Path.home() / '.cargo'))
+    cached=next((p for p in (cargo_home / 'registry/cache').glob('*/'+target.name) if digest(p)==record['sha256']),None)
     if cached:shutil.copyfile(cached,target);return target
     if offline:raise RuntimeError('offline archive absent: '+str(target))
     pending=target.with_suffix('.download')

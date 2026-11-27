@@ -13,16 +13,13 @@ runs:
       env:
         WISP_ROOT: ${{ github.workspace }}/.ci/wisp-runtime
       run: |
+        export CARGO_HOME="$WISP_ROOT/.cargo-home"
         sudo apt-get update
         sudo apt-get install --no-install-recommends --yes build-essential cmake libclang-dev pkg-config
         python3 "$WISP_ROOT/tests/library-chain/setup.py"
 
-        node_bin="$WISP_ROOT/.tools/library-chain-node/node/bin"
         {
           printf 'WISP_ROOT=%s\n' "$WISP_ROOT"
-          printf 'WISP_CLI=%s\n' "$WISP_ROOT/target/debug/wisp"
-          printf 'WISP_WORKER=%s\n' "$WISP_ROOT/target/debug/wisp-worker"
-          printf 'WISP_NODE=%s\n' "$node_bin/node"
-          printf 'WISP_JCO=%s\n' "$WISP_ROOT/.tools/library-js/node_modules/.bin/jco"
+          printf 'CARGO_HOME=%s\n' "$CARGO_HOME"
         } >> "$GITHUB_ENV"
-        printf '%s\n' "$node_bin" >> "$GITHUB_PATH"
+        printf '%s\n' "$WISP_ROOT/.tools/library-chain-node/node/bin" >> "$GITHUB_PATH"

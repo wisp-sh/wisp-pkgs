@@ -58,11 +58,15 @@ jobs:
         with:
           python-version: '3.13'
       - uses: ./ci/wisp-runtime
-      - name: Build the pinned Wisp CLI and worker
+      - name: Build and bundle the pinned Wisp runtime
         working-directory: ${{ env.WISP_ROOT }}
         run: |
           RUSTUP_TOOLCHAIN=1.98.1 cargo build --locked --offline -p wisp -p wisp-worker --jobs 2
-          tar -cf "$RUNNER_TEMP/wisp-runtime-$RUNNER_OS-$RUNNER_ARCH.tar" -C target/debug wisp wisp-worker
+          # Cargo can unpack registry sources offline from the cached crates.
+          tar --exclude=.cargo-home/registry/src --exclude='.cargo-home/.package-cache*' \
+            --exclude='.cargo-home/.global-cache*' \
+            -cf "$RUNNER_TEMP/wisp-runtime-$RUNNER_OS-$RUNNER_ARCH.tar" \
+            target/debug/wisp target/debug/wisp-worker .tools LICENSE.txt .cargo-home
       - name: Save the Wisp runtime for package jobs
         id: artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -77,7 +81,6 @@ jobs:
     if: needs.select.outputs.has-packages == 'true'
     strategy:
       fail-fast: false
-      max-parallel: 2
       matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
     permissions:
       contents: read

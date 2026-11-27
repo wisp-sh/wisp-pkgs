@@ -37,27 +37,35 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
-      - name: Prepare disk on disposable GitHub-hosted runners
-        if: runner.environment == 'github-hosted'
-        run: |
-          sudo rm -rf -- /usr/share/dotnet /usr/local/lib/android /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-          df -h .
-      - uses: ./ci/wisp-runtime
       - name: Download the shared Wisp runtime
         uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
         with:
           artifact-ids: ${{ inputs.runtime-artifact-id }}
           path: ${{ runner.temp }}/wisp-runtime
-      - name: Install the shared Wisp CLI and worker
+      - name: Install the shared Wisp runtime and library tools
         run: |
           archive="$RUNNER_TEMP/wisp-runtime/wisp-runtime-$RUNNER_OS-$RUNNER_ARCH.tar"
           if [ ! -f "$archive" ]; then
             echo "::error::The Wisp runtime and package jobs must use runners with the same OS and architecture."
             exit 1
           fi
-          mkdir -p "$WISP_ROOT/target/debug"
-          tar -xf "$archive" -C "$WISP_ROOT/target/debug"
-          "$WISP_CLI" --version
+          wisp_root="$GITHUB_WORKSPACE/.ci/wisp-runtime"
+          mkdir -p "$wisp_root"
+          tar -xf "$archive" -C "$wisp_root"
+          "$wisp_root/target/debug/wisp" --version
+
+          node_bin="$wisp_root/.tools/library-chain-node/node/bin"
+          {
+            printf 'WISP_ROOT=%s\n' "$wisp_root"
+            printf 'WISP_CLI=%s\n' "$wisp_root/target/debug/wisp"
+            printf 'WISP_WORKER=%s\n' "$wisp_root/target/debug/wisp-worker"
+            printf 'WISP_NODE=%s\n' "$node_bin/node"
+            printf 'WISP_JCO=%s\n' "$wisp_root/.tools/library-js/node_modules/.bin/jco"
+            printf 'CARGO_HOME=%s\n' "$wisp_root/.cargo-home"
+          } >> "$GITHUB_ENV"
+          printf '%s\n' "$node_bin" >> "$GITHUB_PATH"
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install 1.98.1 --profile minimal --target wasm32-unknown-unknown
       - name: Provision pinned application compilers
         uses: wisp-sh/wisp-buildtools/.github/actions/package-build@35f4835622459eb5b5622e0e6ea7e13f4608d0bd
         with:
