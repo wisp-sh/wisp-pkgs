@@ -28,6 +28,7 @@ jobs:
     outputs:
       matrix: ${{ steps.select.outputs.matrix }}
       has-packages: ${{ steps.select.outputs.has-packages }}
+      runner: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || vars.WISP_PACKAGE_RUNNER || '["ubuntu-24.04"]' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -41,8 +42,38 @@ jobs:
           SELECTED_PACKAGE: ${{ inputs.package || 'all' }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 ci/run.py select --package "$SELECTED_PACKAGE" --event "$GITHUB_EVENT_PATH" --base "$BASE_SHA"
-  recipes:
+  runtime:
     needs: select
+    if: needs.select.outputs.has-packages == 'true'
+    runs-on: ${{ fromJSON(needs.select.outputs.runner) }}
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.artifact.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - uses: ./ci/wisp-runtime
+      - name: Build the pinned Wisp CLI and worker
+        working-directory: ${{ env.WISP_ROOT }}
+        run: |
+          RUSTUP_TOOLCHAIN=1.98.1 cargo build --locked --offline -p wisp -p wisp-worker --jobs 2
+          tar -cf "$RUNNER_TEMP/wisp-runtime-$RUNNER_OS-$RUNNER_ARCH.tar" -C target/debug wisp wisp-worker
+      - name: Save the Wisp runtime for package jobs
+        id: artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: wisp-runtime-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/wisp-runtime-${{ runner.os }}-${{ runner.arch }}.tar
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 1
+  recipes:
+    needs: [select, runtime]
     if: needs.select.outputs.has-packages == 'true'
     strategy:
       fail-fast: false
@@ -57,4 +88,5 @@ jobs:
       package: ${{ matrix.package }}
       toolchain: ${{ matrix.toolchain }}
       experimental: ${{ matrix.experimental }}
-      runner: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || vars.WISP_PACKAGE_RUNNER || '["ubuntu-24.04"]' }}
+      runner: ${{ needs.select.outputs.runner }}
+      runtime-artifact-id: ${{ needs.runtime.outputs.artifact-id }}

@@ -1,0 +1,28 @@
+name: Set up Wisp runtime dependencies
+description: Check out the pinned Wisp source and provision tools for offline package builds
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: wisp-sh/wisp
+        ref: acbe02bf3ddd3a05b9de279f14ff4f033448ede8
+        path: .ci/wisp-runtime
+        persist-credentials: false
+    - shell: bash
+      env:
+        WISP_ROOT: ${{ github.workspace }}/.ci/wisp-runtime
+      run: |
+        sudo apt-get update
+        sudo apt-get install --no-install-recommends --yes build-essential cmake libclang-dev pkg-config
+        python3 "$WISP_ROOT/tests/library-chain/setup.py"
+
+        node_bin="$WISP_ROOT/.tools/library-chain-node/node/bin"
+        {
+          printf 'WISP_ROOT=%s\n' "$WISP_ROOT"
+          printf 'WISP_CLI=%s\n' "$WISP_ROOT/target/debug/wisp"
+          printf 'WISP_WORKER=%s\n' "$WISP_ROOT/target/debug/wisp-worker"
+          printf 'WISP_NODE=%s\n' "$node_bin/node"
+          printf 'WISP_JCO=%s\n' "$WISP_ROOT/.tools/library-js/node_modules/.bin/jco"
+        } >> "$GITHUB_ENV"
+        printf '%s\n' "$node_bin" >> "$GITHUB_PATH"
