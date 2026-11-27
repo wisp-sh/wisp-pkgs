@@ -77,8 +77,44 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           compression-level: 1
+  execution-host:
+    needs: select
+    if: needs.select.outputs.has-packages == 'true'
+    runs-on: ${{ fromJSON(needs.select.outputs.runner) }}
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.artifact.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4618d0bd
+        with:
+          python-version: '3.13'
+      - uses: ./ci/wisp-buildtools
+      - name: Build the pinned Wasmtime execution host
+        working-directory: .ci/wisp-buildtools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends --yes build-essential cmake patch pkg-config
+          lock=tools/shared-hosts/wasmtime.lock.json
+          read -r version rust_version < <(python3 -c 'import json, sys; lock = json.load(open(sys.argv[1])); print(lock["version"], lock["rustVersion"])' "$lock")
+          prefix="hosts/wisp-wasmtime-$version"
+          rustup toolchain install "$rust_version" --profile minimal
+          python3 tools/shared-hosts/build.py --prefix ".ci/$prefix"
+          tar -cf "$RUNNER_TEMP/wisp-host-$RUNNER_OS-$RUNNER_ARCH.tar" -C .ci "$prefix"
+      - name: Save the Wasmtime execution host for package jobs
+        id: artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: wisp-host-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/wisp-host-${{ runner.os }}-${{ runner.arch }}.tar
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 1
   recipes:
-    needs: [select, runtime]
+    needs: [select, runtime, execution-host]
     if: needs.select.outputs.has-packages == 'true'
     strategy:
       fail-fast: false
@@ -94,3 +130,4 @@ jobs:
       experimental: ${{ matrix.experimental }}
       runner: ${{ needs.select.outputs.runner }}
       runtime-artifact-id: ${{ needs.runtime.outputs.artifact-id }}
+      host-artifact-id: ${{ needs.execution-host.outputs.artifact-id }}

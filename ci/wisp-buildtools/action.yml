@@ -1,0 +1,11 @@
+name: Check out pinned Wisp buildtools
+description: Use the same compiler sources and execution host recipe in every job
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        repository: wisp-sh/wisp-buildtools
+        ref: b440a58280d4f4c44db19fc5f1720bc86b4527f3
+        path: .ci/wisp-buildtools
+        persist-credentials: false

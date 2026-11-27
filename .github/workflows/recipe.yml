@@ -17,6 +17,9 @@ on:
       runtime-artifact-id:
         type: string
         required: true
+      host-artifact-id:
+        type: string
+        required: true
 permissions: {}
 jobs:
   build:
@@ -37,21 +40,26 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
-      - name: Download the shared Wisp runtime
+      - uses: ./ci/wisp-buildtools
+      - name: Download the shared Wisp runtime and execution host
         uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
         with:
-          artifact-ids: ${{ inputs.runtime-artifact-id }}
+          artifact-ids: ${{ inputs.runtime-artifact-id }},${{ inputs.host-artifact-id }}
+          merge-multiple: true
           path: ${{ runner.temp }}/wisp-runtime
       - name: Install the shared Wisp runtime and library tools
         run: |
           archive="$RUNNER_TEMP/wisp-runtime/wisp-runtime-$RUNNER_OS-$RUNNER_ARCH.tar"
-          if [ ! -f "$archive" ]; then
-            echo "::error::The Wisp runtime and package jobs must use runners with the same OS and architecture."
+          host_archive="$RUNNER_TEMP/wisp-runtime/wisp-host-$RUNNER_OS-$RUNNER_ARCH.tar"
+          if [ ! -f "$archive" ] || [ ! -f "$host_archive" ]; then
+            echo "::error::The shared builds and package jobs must use runners with the same OS and architecture."
             exit 1
           fi
           wisp_root="$GITHUB_WORKSPACE/.ci/wisp-runtime"
           mkdir -p "$wisp_root"
           tar -xf "$archive" -C "$wisp_root"
+          mkdir -p .ci/wisp-buildtools/.ci
+          tar -xf "$host_archive" -C .ci/wisp-buildtools/.ci
           "$wisp_root/target/debug/wisp" --version
 
           node_bin="$wisp_root/.tools/library-chain-node/node/bin"
@@ -68,15 +76,7 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install 1.98.1 --profile minimal --target wasm32-unknown-unknown
       - name: Provision pinned application compilers
-        if: inputs.toolchain != 'java' && inputs.toolchain != 'kotlin'
-        uses: wisp-sh/wisp-buildtools/.github/actions/package-build@35f4835622459eb5b5622e0e6ea7e13f4608d0bd
-        with:
-          toolchain: ${{ inputs.toolchain }}
-          recipe-root: ${{ github.workspace }}
-      - name: Provision pinned JVM application compilers
-        if: inputs.toolchain == 'java' || inputs.toolchain == 'kotlin'
-        # This revision includes the checksum-verified zlib archive fallback.
-        uses: wisp-sh/wisp-buildtools/.github/actions/package-build@b440a58280d4f4c44db19fc5f1720bc86b4527f3
+        uses: ./.ci/wisp-buildtools/.github/actions/package-build
         with:
           toolchain: ${{ inputs.toolchain }}
           recipe-root: ${{ github.workspace }}
