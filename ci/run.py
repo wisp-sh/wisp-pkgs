@@ -48,6 +48,7 @@ def select(event, requested='all', changed=None):
         return list(CATALOG)
     shared = ('ci/', '.github/workflows/packages.yml', '.github/workflows/recipe.yml',
               'build.py', 'package_support.py', 'verify_dist.py', 'patches/')
+    # Changes to shared build inputs can affect every recipe.
     if any(path.startswith(shared) for path in changed):
         return list(CATALOG)
     return [name for name in CATALOG if any(path.startswith(f'packages/{name}/') for path in changed)]
