@@ -6,7 +6,7 @@ runs:
     - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       with:
         repository: wisp-sh/wisp
-        ref: bac3d0aa9d02eec73a701d075eea9b07f917bf72
+        ref: 04d0972a9329fb0effe19663743ccb18666f4ab7
         path: .ci/wisp-runtime
         persist-credentials: false
     - shell: bash
