@@ -105,12 +105,14 @@ def main():
         with log.open('w') as stream:
             stream.write(json.dumps(argv) + '\n')
             stream.flush()
-            result = subprocess.run(argv, stdout=stream, stderr=subprocess.STDOUT, env=environment)
+            result = subprocess.run(argv, stdout=subprocess.PIPE, stderr=stream,
+                                    text=True, env=environment)
+            stream.write(result.stdout)
         report['commands'].append({'name': label, 'argv': argv, 'returncode': result.returncode,
                                    'log': str(log.relative_to(out)), 'seconds': round(time.monotonic()-started, 3)})
         if result.returncode:
             raise RuntimeError(f'{label} exited {result.returncode}: {log.read_text()[-5000:]}')
-        return log.read_text().split('\n', 1)[1]
+        return result.stdout
     def check(name, condition, observed):
         report['tests'].append({'name': name, 'passed': bool(condition), 'observed': observed})
         if not condition:

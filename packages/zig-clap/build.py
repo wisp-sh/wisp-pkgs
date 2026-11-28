@@ -148,9 +148,19 @@ def main():
             (licenses / 'upstream-and-runtime-notices.txt').write_bytes(bundle)
         for p in ['source.json', 'package.wit', 'README.md', 'compiler.patch', 'compiler-bootstrap.json', 'upstream.patch', wrapper.name]:
             if (HERE / p).exists(): shutil.copyfile(HERE / p, out / p)
+        backend_sha = None
+        backend_provenance = None
         if lang == 'zig':
-            dependency = json.loads((HERE / 'compiler-bootstrap.json').read_text())
-            test('explicit backend dependency pin', digest(Path(env['WISP_CLANG'])) == dependency['compilerSha256'], dependency['compilerSha256'])
+            backend = Path(env['WISP_CLANG'])
+            build_receipt = tools / 'build/receipts/clang/build.json'
+            if build_receipt.is_file():
+                from zig.bootstrap import backend_provenance as verify_backend
+                backend_provenance = verify_backend(backend, build_receipt)
+                backend_sha = backend_provenance['sha256']
+            else:
+                dependency = json.loads((HERE / 'compiler-bootstrap.json').read_text())
+                backend_sha = dependency['compilerSha256']
+            test('explicit backend dependency pin', digest(backend) == backend_sha, backend_sha)
         (out / 'wit').mkdir(exist_ok=True)
         shutil.copyfile(HERE / 'package.wit', out / 'wit/package.wit')
         receipt = dict(schemaVersion=1, source=spec, fullyWasmHostedBuild=True,
@@ -163,11 +173,15 @@ def main():
                        target='wasm32-freestanding' if lang == 'zig' else 'wasm32-wasip1',
                        nativeApplicationCompilers=False)
         shutil.copyfile(tools / lang / 'dist/manifest.json', out / 'compiler-manifest.json')
+        if backend_provenance is not None:
+            receipt['clangBackend'] = backend_provenance
         write_json(out / 'build-inputs.json', receipt)
         if args.reuse_component:
             previous = json.loads((out / 'compiler-receipt.json').read_text())
             test('reused component matches receipt', digest(out / 'component.wasm') == previous['componentSha256'])
             test('reused source and compiler inputs unchanged', previous['sources'] == receipt['sources'] and previous['compilerRunner'] == receipt['compilerRunner'] and {k:v for k,v in previous.get('recipeInputs',{}).items() if k != 'build.py'} == receipt['recipeInputs'])
+            if lang == 'zig':
+                test('reused Clang backend unchanged', previous.get('clangBackend') == backend_provenance)
             receipt = previous
         else:
             work = cache / 'work'; work.mkdir(exist_ok=True)
@@ -177,7 +191,7 @@ def main():
                 Path(str(candidate) + suffix).unlink(missing_ok=True)
             argv = [sys.executable, tools / lang / 'compile.py']
             if lang == 'zig':
-                argv += [wrapper, '--memory-runtime', '--clang-sha256', json.loads((HERE / 'compiler-bootstrap.json').read_text())['compilerSha256'], '--project-root', project, '--emit-c', work / 'module.c', '-O0', '-o', candidate]
+                argv += [wrapper, '--memory-runtime', '--clang-sha256', backend_sha, '--project-root', project, '--emit-c', work / 'module.c', '-O0', '-o', candidate]
             elif lang == 'nim':
                 argv += [wrapper, '--project-root', project, '--work-dir', work / 'nim', '--export', 'cabi_realloc', '--export', 'cabi_realloc_adapter', '--export', 'roundtrip', '--export', 'typed_roundtrip', '-o', candidate]
             else:

@@ -40,6 +40,11 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
+      - name: Reclaim disk space for JVM and Rust compiler builds
+        if: runner.environment == 'github-hosted' && (inputs.toolchain == 'java' || inputs.toolchain == 'kotlin' || inputs.toolchain == 'rust')
+        run: |
+          sudo rm -rf -- /usr/share/dotnet /usr/local/lib/android /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h .
       - uses: ./ci/wisp-buildtools
       - name: Download the shared Wisp runtime and execution host
         uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
@@ -60,6 +65,7 @@ jobs:
           tar -xf "$archive" -C "$wisp_root"
           mkdir -p .ci/wisp-buildtools/.ci
           tar -xf "$host_archive" -C .ci/wisp-buildtools/.ci
+          rm -- "$archive" "$host_archive"
           "$wisp_root/target/debug/wisp" --version
 
           node_bin="$wisp_root/.tools/library-chain-node/node/bin"
@@ -92,6 +98,15 @@ jobs:
         with:
           toolchain: ${{ inputs.toolchain }}
           recipe-root: ${{ github.workspace }}
+      - name: Install the pinned Python strings bootstrap linker
+        if: inputs.toolchain == 'python'
+        run: |
+          wac="$RUNNER_TEMP/python-strings-wac"
+          curl --fail --silent --show-error --location --retry 3 \
+            'https://github.com/bytecodealliance/wac/releases/download/v0.10.1/wac-cli-x86_64-unknown-linux-musl' -o "$wac"
+          printf '%s  %s\n' '250c11762916ba733c7d22b62487580f21270ec9dde4f13460ea69d300e25406' "$wac" | sha256sum --check -
+          chmod +x "$wac"
+          printf 'WISP_WAC=%s\n' "$wac" >> "$GITHUB_ENV"
       - name: Build, test and verify the complete distribution ZIP
         id: verified
         env:
