@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: wisp-sh/wisp-pkgs
-          ref: 05b819e68a3ab8240fa2235a583b6a91bafc9b06
+          ref: f149f385c8a52cd41fe416de303e30fa477633e5
           sparse-checkout: ci/upload_packages.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
