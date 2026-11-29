@@ -43,6 +43,6 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: wisp-sh/wisp-server/.github/workflows/wisp-package-upload.yml@ff9b1e5295afc4d3aca35512b1236a7205a2611d
+    uses: wisp-sh/wisp-pkgs/.github/workflows/wisp-package-upload.yml@31d957e1126c0a158ee8c8d0ec19949aafd6a929
     with:
       artifact_id: ${{ needs.build.outputs.artifact_id }}
