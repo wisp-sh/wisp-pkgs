@@ -21,6 +21,8 @@ CATALOG = json.loads((ROOT / 'ci/packages.json').read_text())
 if set(CATALOG) != set(builder.PACKAGES):
     raise ValueError('CI catalog must cover every recovered recipe')
 VERSION = re.compile(r'[0-9a-z][0-9a-z._+-]{0,63}\Z')
+# These package-build targets select Clang or LLVM at the pinned buildtools revision.
+LLVM_TOOLCHAINS = {'clang', 'java', 'kotlin', 'nim', 'python', 'rust', 'zig'}
 
 
 def source_version(name):
@@ -105,8 +107,14 @@ def main():
         names = select(event, args.package, changed)
         matrix = {'include': [{'package': name, **CATALOG[name]} for name in names]}
         if os.environ.get('GITHUB_OUTPUT'):
+            llvm = [item for item in matrix['include'] if item['toolchain'] in LLVM_TOOLCHAINS]
+            other = [item for item in matrix['include'] if item['toolchain'] not in LLVM_TOOLCHAINS]
             with Path(os.environ['GITHUB_OUTPUT']).open('a') as output:
                 output.write('matrix=' + json.dumps(matrix) + '\n')
+                output.write('other-matrix=' + json.dumps({'include': other}) + '\n')
+                output.write('llvm-matrix=' + json.dumps({'include': llvm}) + '\n')
+                output.write('has-llvm=' + str(bool(llvm)).lower() + '\n')
+                output.write('has-other=' + str(bool(other)).lower() + '\n')
                 output.write('has-packages=' + str(bool(names)).lower() + '\n')
         print(json.dumps(matrix))
         return

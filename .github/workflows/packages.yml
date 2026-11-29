@@ -26,7 +26,10 @@ jobs:
     permissions:
       contents: read
     outputs:
-      matrix: ${{ steps.select.outputs.matrix }}
+      other-matrix: ${{ steps.select.outputs.other-matrix }}
+      llvm-matrix: ${{ steps.select.outputs.llvm-matrix }}
+      has-llvm: ${{ steps.select.outputs.has-llvm }}
+      has-other: ${{ steps.select.outputs.has-other }}
       has-packages: ${{ steps.select.outputs.has-packages }}
       runner: ${{ github.event_name == 'workflow_dispatch' && inputs.runner || vars.WISP_PACKAGE_RUNNER || '["ubuntu-24.04"]' }}
     steps:
@@ -115,12 +118,86 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           compression-level: 1
+  llvm:
+    needs: [select, execution-host]
+    if: needs.select.outputs.has-llvm == 'true'
+    runs-on: ${{ fromJSON(needs.select.outputs.runner) }}
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.artifact.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - uses: ./ci/wisp-buildtools
+      - name: Identify the locked LLVM inputs and runner ABI
+        id: llvm-key
+        working-directory: .ci/wisp-buildtools
+        run: |
+          key=$(python3 tools/ci-llvm.py key)
+          printf 'key=%s\n' "$key" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        id: cache
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/wisp-llvm-bootstrap.tar.gz
+          key: ${{ steps.llvm-key.outputs.key }}
+      - name: Verify the cached LLVM bootstrap
+        if: steps.cache.outputs.cache-hit == 'true'
+        id: restored
+        continue-on-error: true
+        working-directory: .ci/wisp-buildtools
+        run: python3 tools/ci-llvm.py restore "$RUNNER_TEMP/wisp-llvm-bootstrap.tar.gz"
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        if: steps.restored.outcome != 'success'
+        with:
+          artifact-ids: ${{ needs.execution-host.outputs.artifact-id }}
+          path: ${{ runner.temp }}/wisp-host
+      - name: Set up the shared Clang and LLVM build
+        if: steps.restored.outcome != 'success'
+        working-directory: .ci/wisp-buildtools
+        run: |
+          if [ "$RUNNER_ENVIRONMENT" = 'github-hosted' ]; then
+            sudo rm -rf -- /usr/share/dotnet /usr/local/lib/android /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          fi
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends --yes build-essential cmake curl ninja-build patch pkg-config unzip xz-utils
+          mkdir -p .ci
+          tar -xf "$RUNNER_TEMP/wisp-host/wisp-host-$RUNNER_OS-$RUNNER_ARCH.tar" -C .ci
+          python3 tools/ci-prerequisites.py install clang
+      - name: Compile and verify the shared Clang and LLVM bootstrap
+        if: steps.restored.outcome != 'success'
+        working-directory: .ci/wisp-buildtools
+        run: |
+          python3 build.py build clang --jobs 2
+          python3 tools/ci-llvm.py export "$RUNNER_TEMP/wisp-llvm-bootstrap.tar.gz"
+          python3 tools/ci-llvm.py verify
+      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        if: steps.cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/wisp-llvm-bootstrap.tar.gz
+          key: ${{ steps.llvm-key.outputs.key }}
+      - name: Share the verified LLVM bootstrap with package jobs
+        id: artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: wisp-llvm-bootstrap-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/wisp-llvm-bootstrap.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
   recipes:
     needs: [select, runtime, execution-host]
-    if: needs.select.outputs.has-packages == 'true'
+    if: needs.select.outputs.has-other == 'true'
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.select.outputs.other-matrix) }}
     permissions:
       contents: read
       actions: read
@@ -133,3 +210,22 @@ jobs:
       runner: ${{ needs.select.outputs.runner }}
       runtime-artifact-id: ${{ needs.runtime.outputs.artifact-id }}
       host-artifact-id: ${{ needs.execution-host.outputs.artifact-id }}
+  llvm-recipes:
+    needs: [select, runtime, execution-host, llvm]
+    if: needs.select.outputs.has-llvm == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select.outputs.llvm-matrix) }}
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: ./.github/workflows/recipe.yml
+    with:
+      package: ${{ matrix.package }}
+      toolchain: ${{ matrix.toolchain }}
+      experimental: ${{ matrix.experimental }}
+      runner: ${{ needs.select.outputs.runner }}
+      runtime-artifact-id: ${{ needs.runtime.outputs.artifact-id }}
+      host-artifact-id: ${{ needs.execution-host.outputs.artifact-id }}
+      llvm-artifact-id: ${{ needs.llvm.outputs.artifact-id }}

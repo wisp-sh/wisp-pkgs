@@ -1,0 +1,11 @@
+--- a/tools/ci-package.py
++++ b/tools/ci-package.py
+@@ -40,6 +40,8 @@
+     prerequisites = runpy.run_path(str(ROOT / 'tools/ci-prerequisites.py'))
+     prerequisites['check_lock']()
+     order = driver['dependency_order'](manifest, targets(toolchain))
++    # Wisp package CI has verified and restored these build outputs.
++    order = [tool for tool in order if tool not in {'clang', 'llvm'}]
+     os.environ['WISP_BUILDTOOLS_ROOT'] = str(ROOT)
+     os.environ['WISP_COMPILER_MEMORY_LOCK'] = str(recipe_root / '.cache/compiler-memory.lock')
+     for tool in order:
