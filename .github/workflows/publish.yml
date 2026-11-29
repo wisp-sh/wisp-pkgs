@@ -43,7 +43,7 @@ jobs:
       contents: read
       actions: read
       id-token: write
-    uses: wisp-sh/wisp-pkgs/.github/workflows/wisp-package-upload.yml@3a40017fc89dda4c36b37d7f74b1324648e70db8
+    uses: wisp-sh/wisp-pkgs/.github/workflows/wisp-package-upload.yml@05af6aee1bd9640e2f3e769510a3054e2d666463
     with:
       artifact_id: ${{ needs.build.outputs.artifact_id }}
       wisp_url: https://web-production-6bbc2.up.railway.app
