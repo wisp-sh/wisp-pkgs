@@ -8,11 +8,12 @@ import os
 from pathlib import Path
 import re
 import sys
+import time
 from urllib.error import HTTPError
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-ORIGIN = "https://wisp.codes"
+ORIGINS = ("https://wisp.codes", "https://web-production-6bbc2.up.railway.app")
 MAX_FILE = 256 * 1024 * 1024
 MAX_JSON = 65536
 UPLOAD_HEADERS = {"content-type", "content-length", "x-amz-checksum-sha256", "x-amz-content-sha256"}
@@ -107,12 +108,12 @@ def https_url(url):
     return parts
 
 
-def oidc_token():
+def oidc_token(origin):
     parts = https_url(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"])
     if not parts.hostname.endswith(".actions.githubusercontent.com") or parts.port not in (None, 443):
         raise ValueError("unexpected GitHub OIDC endpoint")
     query = [(key, value) for key, value in parse_qsl(parts.query) if key != "audience"]
-    query.append(("audience", ORIGIN))
+    query.append(("audience", origin))
     url = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), ""))
     request = Request(url, headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
     with HTTP.open(request, timeout=30) as response:
@@ -122,24 +123,35 @@ def oidc_token():
     return token
 
 
-def post(token, payload):
+def post(origin, token, payload):
     request = Request(
-        ORIGIN + "/api/ci/packages",
+        origin + "/api/ci/packages",
         data=json.dumps(payload).encode(),
         headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"},
     )
-    with HTTP.open(request, timeout=300) as response:
-        return strict_json(response.read(MAX_JSON + 1))
+    # Railway can return a gateway error while the web service wakes up.
+    for delay in (0, 2, 4, 8):
+        if delay:
+            time.sleep(delay)
+        try:
+            with HTTP.open(request, timeout=300) as response:
+                return strict_json(response.read(MAX_JSON + 1))
+        except HTTPError as error:
+            if error.code not in (502, 504) or delay == 8:
+                raise
+            error.close()
 
 
-def upload(directory):
+def upload(directory, origin):
+    if origin not in ORIGINS:
+        raise ValueError("unexpected Wisp origin")
     if os.environ.get("GITHUB_EVENT_NAME") != "release":
         raise ValueError("package publication requires a release event")
     manifest = load_artifacts(directory, os.environ.get("GITHUB_REF"))
-    token = oidc_token()
+    token = oidc_token(origin)
     for item in manifest["files"]:
         payload = {"package": manifest["package"], "version": manifest["version"], **item}
-        authorization = post(token, {"action": "authorize", **payload})
+        authorization = post(origin, token, {"action": "authorize", **payload})
         url = authorization.get("url")
         https_url(url)
         headers = authorization.get("headers")
@@ -151,15 +163,17 @@ def upload(directory):
         request = Request(url, data=archive_bytes(directory, item), method="PUT", headers=headers)
         with HTTP.open(request, timeout=300) as response:
             response.read(1024)
-        post(token, {"action": "complete", **payload})
+        post(origin, token, {"action": "complete", **payload})
         print("Published " + item["name"], flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifacts", type=Path, required=True)
+    parser.add_argument("--origin", choices=ORIGINS, default=ORIGINS[0])
     try:
-        upload(parser.parse_args().artifacts)
+        args = parser.parse_args()
+        upload(args.artifacts, args.origin)
     except HTTPError as error:
         sys.exit(f"Wisp upload request failed with HTTP {error.code}")
     except (ValueError, OSError, KeyError) as error:

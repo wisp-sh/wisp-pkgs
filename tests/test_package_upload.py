@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 
 from ci import upload_packages
@@ -53,6 +54,7 @@ class PackageUploaderTests(unittest.TestCase):
         self.assertEqual(upload_packages.load_artifacts(self.root, "refs/tags/cpdf-v2.9.2"), self.manifest)
 
     def test_oidc_is_audience_bound_and_rejects_another_origin(self):
+        origin = "https://web-production-6bbc2.up.railway.app"
         env = {
             "ACTIONS_ID_TOKEN_REQUEST_URL": "https://token.actions.githubusercontent.com/token?audience=wrong",
             "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "test",
@@ -61,10 +63,25 @@ class PackageUploaderTests(unittest.TestCase):
             response = Mock()
             response.read.return_value = b'{"value":"jwt.payload.signature"}'
             http.open.return_value.__enter__.return_value = response
-            self.assertEqual(upload_packages.oidc_token(), "jwt.payload.signature")
+            self.assertEqual(upload_packages.oidc_token(origin), "jwt.payload.signature")
             request = http.open.call_args.args[0]
-            self.assertEqual(parse_qs(urlsplit(request.full_url).query)["audience"], ["https://wisp.codes"])
+            self.assertEqual(parse_qs(urlsplit(request.full_url).query)["audience"], [origin])
         env["ACTIONS_ID_TOKEN_REQUEST_URL"] = "https://actions.githubusercontent.com.example/token"
         with patch.dict(upload_packages.os.environ, env):
             with self.assertRaisesRegex(ValueError, "unexpected GitHub"):
-                upload_packages.oidc_token()
+                upload_packages.oidc_token(origin)
+        with self.assertRaisesRegex(ValueError, "unexpected Wisp origin"):
+            upload_packages.upload(self.root, "https://example.com")
+
+    def test_retries_a_gateway_error_against_the_same_wisp_origin(self):
+        origin = "https://web-production-6bbc2.up.railway.app"
+        endpoint = origin + "/api/ci/packages"
+        with patch.object(upload_packages, "HTTP") as http, patch.object(upload_packages.time, "sleep") as sleep:
+            response = Mock()
+            response.__enter__ = Mock(return_value=response)
+            response.__exit__ = Mock(return_value=False)
+            response.read.return_value = b'{"ok":true}'
+            http.open.side_effect = [HTTPError(endpoint, 502, "Bad Gateway", {}, None), response]
+            self.assertEqual(upload_packages.post(origin, "token", {"action": "authorize"}), {"ok": True})
+            sleep.assert_called_once_with(2)
+            self.assertEqual([call.args[0].full_url for call in http.open.call_args_list], [endpoint, endpoint])
