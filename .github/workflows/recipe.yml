@@ -20,8 +20,9 @@ on:
       host-artifact-id:
         type: string
         required: true
-      llvm-artifact-id:
-        type: string
+      llvm-bootstrap:
+        type: boolean
+        default: false
 permissions: {}
 jobs:
   build:
@@ -48,17 +49,19 @@ jobs:
           sudo rm -rf -- /usr/share/dotnet /usr/local/lib/android /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           df -h .
       - uses: ./ci/wisp-buildtools
-      - name: Download the shared LLVM bootstrap
-        if: inputs.llvm-artifact-id != ''
-        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
-        with:
-          artifact-ids: ${{ inputs.llvm-artifact-id }}
-          path: ${{ runner.temp }}/wisp-llvm
-      - name: Verify LLVM state and reuse the built backend
-        if: inputs.llvm-artifact-id != ''
+      - name: Download and verify the pinned LLVM bootstrap from buildtools
+        if: inputs.llvm-bootstrap
         working-directory: .ci/wisp-buildtools
         run: |
-          archive="$RUNNER_TEMP/wisp-llvm/wisp-llvm-bootstrap.tar.gz"
+          revision=$(git rev-parse HEAD)
+          tag="llvm-bootstrap-$revision"
+          archive="$RUNNER_TEMP/llvm-bootstrap.tar.gz"
+          if ! curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/wisp-sh/wisp-buildtools/releases/download/$tag/llvm-bootstrap.tar.gz" \
+            --output "$archive"; then
+            echo "::error::Could not download $tag. Check the Publish LLVM bootstrap workflow in wisp-buildtools."
+            exit 1
+          fi
           python3 tools/ci-llvm.py restore "$archive"
           rm -- "$archive"
           git apply "$GITHUB_WORKSPACE/ci/wisp-buildtools/reuse-llvm.patch"

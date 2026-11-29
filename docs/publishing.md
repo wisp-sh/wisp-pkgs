@@ -10,8 +10,13 @@ gh workflow run packages.yml -f package=all
 ```
 
 The build uses pinned Wisp and buildtools Actions to provision the CLI, matching
-worker, library generators and application compiler dependencies. It runs the
-recipe's runtime checks and verifies every artifact before preparing a package.
+worker, library generators and application compiler dependencies. LLVM recipes
+restore the verified bootstrap release built by `wisp-buildtools`. When changing
+the buildtools pin, run its **Publish LLVM bootstrap** workflow with the new
+commit before updating this repository. LLVM recipes require an Ubuntu 24.04
+x86-64 runner to match the bootstrap's ABI. Package CI does not rebuild Clang or LLVM.
+Package CI runs the recipe's runtime checks and verifies every artifact before
+preparing a package.
 Arti, Zstandard and qrcodegen are experimental jobs until their complete recipe
 passes. Release builds require all checks to pass regardless of that label.
 
