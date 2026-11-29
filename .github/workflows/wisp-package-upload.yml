@@ -1,0 +1,41 @@
+name: Publish Wisp package downloads
+on:
+  workflow_call:
+    inputs:
+      artifact_id:
+        description: Immutable artifact ID produced by this run's verified build
+        type: string
+        required: true
+permissions: {}
+jobs:
+  upload:
+    if: github.repository == 'wisp-sh/wisp-pkgs' && github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - name: Require exactly one verified build artifact
+        shell: bash
+        env:
+          ARTIFACT_ID: ${{ inputs.artifact_id }}
+        run: '[[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]'
+      - name: Check out the pinned uploader source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: wisp-sh/wisp-pkgs
+          ref: dc19a2112c3d3ffc93b991f8016983f10922c8a2
+          sparse-checkout: ci/upload_packages.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Download the exact verified package artifact
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          artifact-ids: ${{ inputs.artifact_id }}
+          path: ${{ runner.temp }}/wisp-command-downloads
+      - name: Verify and publish the archives using GitHub OIDC
+        env:
+          ARTIFACTS: ${{ runner.temp }}/wisp-command-downloads
+        run: python3 -I ci/upload_packages.py --artifacts "$ARTIFACTS"
