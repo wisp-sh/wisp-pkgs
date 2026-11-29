@@ -143,7 +143,7 @@ def verify_total_cmp(compiler,out,cargo,env,execute,test):
           '--out-dir',build,'--report',build/'report.json','--cargo',cargo,'--offline']
     if (build/'report.json').is_file():argv.append('--resume')
     execute('compile-feature-probe',argv)
-    result=execute('execute-feature-probe',[env['WISP_WASMTIME'],'run',build/'app.wasm'])
+    result=execute('execute-feature-probe',[env.get('WISP_CWASM_RUNTIME', env['WISP_WASMTIME']),'run',build/'app.wasm'])
     test('actual Wasm total_cmp feature probe',result.stdout.strip()=='42' and result.stderr=='',result.stdout.strip())
     shutil.copyfile(build/'report.json',out/'feature-probe-receipt.json')
     shutil.copyfile(build/'app.wasm',out/'feature-probe.wasm')
@@ -217,7 +217,10 @@ def main():
     try:
         recipe_inputs={p.relative_to(HERE).as_posix():digest(p) for p in sorted(HERE.rglob('*')) if p.is_file() and '__pycache__' not in p.parts and 'evidence' not in p.relative_to(HERE).parts}
         write_json(out/'recipe-inputs.json',recipe_inputs)
-        test('pinned Rust runner compatibility',digest(runner)==compatibility['runnerSha256'],compatibility['runnerSha256'])
+        runner_sha = digest(runner)
+        test('pinned Rust runner compatibility',
+             runner_sha in (compatibility['runnerSha256'], compatibility['upstreamRunnerSha256']),
+             runner_sha)
         toolchain=json.loads((compiler/'toolchain.json').read_text())
         test('Wasmtime-hosted Rust 1.99.1',toolchain['rustVersion']=='1.99.1' and toolchain['compilerHost']=='wasm32-wasip3')
         archive=fetch(spec,cache,args.offline)

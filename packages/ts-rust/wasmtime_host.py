@@ -329,9 +329,9 @@ def _wasmtime() -> Any:
         wt = importlib.import_module("wasmtime")
         version = importlib.metadata.version("wasmtime")
     except (ImportError, importlib.metadata.PackageNotFoundError) as error:
-        raise RuntimeError("supply Wasmtime Python 49 via WISP_WASMTIME_PYTHON or PYTHONPATH") from error
-    if version.split(".")[0] != "49":
-        raise RuntimeError(f"Wasmtime Python 49 required, found {version}")
+        raise RuntimeError("supply Wasmtime Python 49 or 50 via WISP_WASMTIME_PYTHON or PYTHONPATH") from error
+    if version.split(".")[0] not in ("49", "50"):
+        raise RuntimeError(f"Wasmtime Python 49 or 50 required, found {version}")
     if location and not Path(wt.__file__).resolve().is_relative_to(Path(location).resolve()):
         raise RuntimeError("wasmtime was already imported from outside WISP_WASMTIME_PYTHON")
     return wt
@@ -361,7 +361,7 @@ class CompiledEngine:
         config.parallel_compilation = False
         config.max_wasm_stack = wasm_stack_bytes
         # Wasmtime validates max_wasm_stack against the async stack size even
-        # for this synchronous host. The 49 C API exposes this setter; the
+        # for this synchronous host. The C API exposes this setter; the
         # Python Config wrapper does not. No async execution is enabled.
         from wasmtime import _bindings
         _bindings.wasmtime_config_async_stack_size_set(config.ptr(), python_stack_bytes)

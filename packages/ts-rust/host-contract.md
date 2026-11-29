@@ -1,6 +1,6 @@
 The Python host executes the upstream `ts_wasm` core module. It does not
 compile Rust, install dependencies, or change compiler diagnostics. Wasmtime
-Python 49 must already be available through `WISP_WASMTIME_PYTHON` or
+Python 49 or 50 must already be available through `WISP_WASMTIME_PYTHON` or
 `PYTHONPATH`.
 
 ```python
@@ -65,7 +65,7 @@ reading or writing. Filesystem callbacks never invoke guest allocators.
 
 Cranelift uses opt0 and serial compilation. Defaults are a 128 MiB Wasm
 execution stack, a 256 MiB Python worker stack, and a 2 GiB linear-memory
-limit. The Wasmtime 49 C API sets the corresponding async-stack configuration
+limit. The Wasmtime C API sets the corresponding async-stack configuration
 limit because the Python Config wrapper lacks that setter; execution stays
 synchronous. Callers can supply `wasm_stack_bytes`, `python_stack_bytes`, and
 `max_memory_bytes` to `compileEngine`. These limits are separate from the

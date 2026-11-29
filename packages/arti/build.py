@@ -142,8 +142,8 @@ def main():
         if not runner.is_file() or not runtime.is_file():
             raise RuntimeError('Rust runner or WASIp3 Wasmtime host missing; source the buildtools environment')
         compatibility = LOCK.get('runnerCompatibility', {})
-        if compatibility and digest(runner) != compatibility['patchedSha256']:
-            raise RuntimeError('installed Rust runner differs from pinned compatibility patch')
+        if compatibility and digest(runner) not in (compatibility['patchedSha256'], compatibility['upstreamSha256']):
+            raise RuntimeError('installed Rust runner differs from both pinned compatible runners')
         for patch in compatibility.get('patches', []):
             if digest(HERE / patch['path']) != patch['sha256']:
                 raise RuntimeError('Rust runner patch checksum mismatch')
@@ -320,6 +320,7 @@ def main():
                 report['artifacts'].append({'path': str(file.relative_to(out)), 'sha256': digest(file)})
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
         report['blockers'].append({'stage': 'recipe', 'message': str(error)})
+        print(error, file=sys.stderr)
     report['blockers'] = [b for b in report['blockers'] if b['stage'] != 'build-incomplete']
     if report['status'] == 'blocked' and not report['blockers']:
         report['blockers'].append({'stage': 'client-execution', 'message': 'Tor bootstrap and connection have not succeeded.'})

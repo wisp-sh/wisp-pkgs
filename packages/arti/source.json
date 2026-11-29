@@ -3076,6 +3076,7 @@
     "sourcePath": "rust/scripts/runner.py",
     "originalSha256": "9b6977d0efd834cb60a844b72cafc3f686f60cf7944a3e7c8e28c63359f0aa51",
     "patchedSha256": "d5ad9ce8282f16084067adce8b7cbbd158aa749358f51f3c79437ba99b8fba36",
+    "upstreamSha256": "059a986807604279c48f5c009b917b10eddf316895ca4a431956073f25e9fe68",
     "patches": [
       {
         "path": "patches/rust-runner-compatibility.patch",

@@ -17,6 +17,7 @@ runs:
         sudo apt-get update
         sudo apt-get install --no-install-recommends --yes build-essential cmake libclang-dev pkg-config
         npm_config_cache="$WISP_ROOT/.npm" python3 "$WISP_ROOT/tests/library-chain/setup.py"
+        python3 "$WISP_ROOT/tools/upstream-bindings/setup.py" --out "$WISP_ROOT/.tools/wit-bindgen"
 
         {
           printf 'WISP_ROOT=%s\n' "$WISP_ROOT"

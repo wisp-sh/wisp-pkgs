@@ -75,6 +75,7 @@ jobs:
             printf 'WISP_WORKER=%s\n' "$wisp_root/target/debug/wisp-worker"
             printf 'WISP_NODE=%s\n' "$node_bin/node"
             printf 'WISP_JCO=%s\n' "$wisp_root/.tools/library-js/node_modules/.bin/jco"
+            printf 'WISP_WIT_BINDGEN=%s\n' "$wisp_root/.tools/wit-bindgen/wit-bindgen"
             printf 'WISP_NPM_CACHE=%s\n' "$wisp_root/.npm"
             printf 'CARGO_HOME=%s\n' "$wisp_root/.cargo-home"
           } >> "$GITHUB_ENV"
@@ -98,6 +99,19 @@ jobs:
         with:
           toolchain: ${{ inputs.toolchain }}
           recipe-root: ${{ github.workspace }}
+      - name: Install the locked Wasmtime Python bindings for component tests
+        if: inputs.toolchain == 'java' || inputs.toolchain == 'kotlin' || inputs.toolchain == 'python' || inputs.package == 'ts-rust'
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import runpy
+
+          prerequisites = runpy.run_path(".ci/wisp-buildtools/tools/ci-prerequisites.py")
+          package = prerequisites["install"]("wasmtime-python").parent.parent
+          with Path(os.environ["GITHUB_ENV"]).open("a") as output:
+              output.write(f"WISP_WASMTIME_PYTHON={package}\n")
+          PY
       - name: Install the pinned Python strings bootstrap linker
         if: inputs.toolchain == 'python'
         run: |
