@@ -3309,6 +3309,23 @@
       "milestones": [
         "client"
       ]
+    },
+    {
+      "name": "async_executors",
+      "version": "0.7.0",
+      "file": "build.rs",
+      "originalSha256": "30a7b83a6bf3a1801c29bea02b38d218fbf1b37f5ce77b774c05ad5b016881e4",
+      "edits": [
+        {
+          "from": "fn main()\n{\n",
+          "to": "fn main()\n{\n\tif cfg!(target_os = \"wasi\") {\n\t\t// The recipe pins stable Rust 1.99.1; the Wasm host cannot spawn rustc.\n\t\tprintln!(\"cargo:rustc-cfg=stable\");\n\t\treturn;\n\t}\n"
+        }
+      ],
+      "sha256": "fb008549d67f3ed4563cd0cbc2a22b941e4f3972b226852c1e0df189e764a125",
+      "reason": "Select the stable compiler channel already checked by the recipe without attempting a WASI subprocess.",
+      "milestones": [
+        "client"
+      ]
     }
   ]
 }
