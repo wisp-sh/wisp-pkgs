@@ -3344,6 +3344,48 @@
       "milestones": [
         "client"
       ]
+    },
+    {
+      "name": "httparse",
+      "version": "1.10.1",
+      "file": "build.rs",
+      "originalSha256": "eba8e341d746a6cf54249c62afe9eb237e7c21fcf9937223e894549e3a34d489",
+      "edits": [
+        {
+          "from": "fn main() {\n",
+          "to": "fn main() {\n    if cfg!(target_os = \"wasi\") && env::var(\"CARGO_CFG_TARGET_ARCH\").as_deref() == Ok(\"wasm32\") {\n        return;\n    }\n"
+        }
+      ],
+      "sha256": "6a50d0096fed68be6096ff4ee8b46e32a2f531915f5464ba80dcb379c4a67aee",
+      "reason": "Use the upstream scalar parser on wasm32, where httparse has no SIMD backend and the WASI build script cannot spawn rustc.",
+      "milestones": [
+        "client"
+      ]
+    },
+    {
+      "name": "rustix",
+      "version": "1.1.5",
+      "file": "build.rs",
+      "originalSha256": "f7609b919173e7121493266d0f89db724a1e47bb105ebd05397f869639603eec",
+      "edits": [
+        {
+          "from": "    if has_lower_upper_exp_for_non_zero() {",
+          "to": "    if cfg!(target_os = \"wasi\") || has_lower_upper_exp_for_non_zero() {"
+        },
+        {
+          "from": "    if can_compile(\"#[diagnostic::on_unimplemented()] trait Foo {}\") {",
+          "to": "    if cfg!(target_os = \"wasi\") || can_compile(\"#[diagnostic::on_unimplemented()] trait Foo {}\") {"
+        },
+        {
+          "from": "fn can_compile<T: AsRef<str>>(test: T) -> bool {\n    use std::process::Stdio;\n",
+          "to": "fn can_compile<T: AsRef<str>>(test: T) -> bool {\n    use std::process::Stdio;\n\n    if cfg!(target_os = \"wasi\") {\n        return false;\n    }\n"
+        }
+      ],
+      "sha256": "fb39560b526daefeac869128261ba8a28e5fd5f5e3b82291edeb6963b01bf854",
+      "reason": "The pinned stable rustc supports both stable probes. Skip the other compiler subprocess probes on the WASI build host.",
+      "milestones": [
+        "client"
+      ]
     }
   ]
 }
