@@ -87,10 +87,22 @@ def vendor(milestone, offline):
             original = {member.name[len(expected_prefix):]: hashlib.sha256(source.extractfile(member).read()).hexdigest()
                         for member in source.getmembers() if member.isfile()}
             expected = dict(original)
+            patched_files = {}
             for patch in replacements:
-                if original.get(patch['file']) != patch['originalSha256'] or digest(HERE / patch['replacement']) != patch['sha256']:
-                    raise RuntimeError('source patch checksum mismatch: ' + patch['replacement'])
-                expected[patch['file']] = patch['sha256']
+                path = patch['file']
+                if original.get(path) != patch['originalSha256']:
+                    raise RuntimeError('source patch checksum mismatch for input: ' + path)
+                if 'replacement' in patch:
+                    replacement = (HERE / patch['replacement']).read_bytes()
+                else:
+                    content = source.extractfile(expected_prefix + path).read().decode()
+                    for edit in patch['edits']:
+                        content = content.replace(edit['from'], edit['to'])
+                    replacement = content.encode()
+                if hashlib.sha256(replacement).hexdigest() != patch['sha256']:
+                    raise RuntimeError('source patch checksum mismatch for output: ' + path)
+                patched_files[path] = replacement
+                expected[path] = patch['sha256']
             if directory.exists():
                 actual = {str(p.relative_to(directory)): digest(p) for p in directory.rglob('*')
                           if p.is_file() and p.name != '.cargo-checksum.json'}
@@ -98,8 +110,8 @@ def vendor(milestone, offline):
                     raise RuntimeError(f'vendor differs from pinned archive and declared patches: {directory}')
             else:
                 source.extractall(root, filter='data')
-            for patch in replacements:
-                shutil.copyfile(HERE / patch['replacement'], directory / patch['file'])
+            for path, replacement in patched_files.items():
+                (directory / path).write_bytes(replacement)
         checksums = {str(p.relative_to(directory)): digest(p) for p in directory.rglob('*') if p.is_file() and p != directory / '.cargo-checksum.json'}
         write(directory / '.cargo-checksum.json', {'files': checksums, 'package': crate['sha256']})
     return root

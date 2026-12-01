@@ -63,5 +63,28 @@ class VendorReuse(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'patch checksum mismatch'):
                     recipe.vendor('socks', True)
 
+    def test_exact_edits_start_from_the_verified_archive_on_every_vendor_run(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            archive = root / 'fixture.crate'
+            original, replacement = b'old source', b'new source'
+            with tarfile.open(archive, 'w') as tar:
+                member = tarfile.TarInfo('fixture-1.0.0/src/lib.rs')
+                member.size = len(original)
+                tar.addfile(member, io.BytesIO(original))
+            record = {'name': 'fixture', 'version': '1.0.0', 'sha256': recipe.digest(archive)}
+            edit = {'from': 'old', 'to': 'new'}
+            patch_record = dict(record, file='src/lib.rs', originalSha256=hashlib.sha256(original).hexdigest(),
+                                edits=[edit], sha256=hashlib.sha256(replacement).hexdigest())
+            with patch.object(recipe, 'HERE', root), patch.object(recipe, 'registry_packages', return_value=[record]), \
+                 patch.object(recipe, 'LOCK', {'crates': [record], 'cratePatches': [patch_record]}), \
+                 patch.object(recipe, 'fetch', return_value=archive):
+                for _ in range(2):
+                    source = recipe.vendor('client', True) / 'fixture-1.0.0/src/lib.rs'
+                    self.assertEqual(source.read_bytes(), replacement)
+                edit['to'] = 'mismatched'
+                with self.assertRaisesRegex(RuntimeError, 'patch checksum mismatch for output'):
+                    recipe.vendor('client', True)
+
 if __name__ == '__main__':
     unittest.main()

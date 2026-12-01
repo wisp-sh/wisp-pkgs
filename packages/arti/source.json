@@ -3170,6 +3170,82 @@
       "milestones": [
         "client"
       ]
+    },
+    {
+      "name": "syn",
+      "version": "1.0.109",
+      "file": "src/lib.rs",
+      "originalSha256": "de155fed49dffb1756ca8b76d82209fe8bc80c4dda6684f669e98835147869a5",
+      "edits": [
+        {
+          "from": "    not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"wasi\"))),\n",
+          "to": ""
+        }
+      ],
+      "sha256": "d73501a41536505871b2848b12eb4747fbbc6e8ed4d8031b9913e2543cf3e03d",
+      "reason": "Wisp supplies the proc-macro token bridge on Wasm; restore the upstream Syn parser APIs with the proc-macro feature enabled.",
+      "milestones": [
+        "client"
+      ]
+    },
+    {
+      "name": "syn",
+      "version": "1.0.109",
+      "file": "src/buffer.rs",
+      "originalSha256": "4d15f35273d485261be4f1a765ae03abc1daee9fc9dac5fb4f9b624d6b22cb58",
+      "edits": [
+        {
+          "from": "        not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"wasi\"))),\n",
+          "to": ""
+        },
+        {
+          "from": "    not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"wasi\"))),\n",
+          "to": ""
+        }
+      ],
+      "sha256": "f42b028af2775724e03fea636a31823d9cddc6aac039b74131194d2c9bf9d353",
+      "reason": "Wisp supplies the proc-macro token bridge on Wasm; restore the upstream Syn parser APIs with the proc-macro feature enabled.",
+      "milestones": [
+        "client"
+      ]
+    },
+    {
+      "name": "syn",
+      "version": "1.0.109",
+      "file": "src/export.rs",
+      "originalSha256": "0cf50d70c32d5fddba8b1193032df62e560237c113df3e86ba26b565cc82838e",
+      "edits": [
+        {
+          "from": "    not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"wasi\"))),\n",
+          "to": ""
+        }
+      ],
+      "sha256": "41ddcb5dd2a28937c06a25092fadb4f75f2ba9530b1e20b985a8d73ffac01aff",
+      "reason": "Wisp supplies the proc-macro token bridge on Wasm; restore the upstream Syn parser APIs with the proc-macro feature enabled.",
+      "milestones": [
+        "client"
+      ]
+    },
+    {
+      "name": "syn",
+      "version": "1.0.109",
+      "file": "src/parse.rs",
+      "originalSha256": "7b2f8caddf25a5734cbcdf7cbf043cbf9afbc07b484966cd59ddfcec9f970fb3",
+      "edits": [
+        {
+          "from": "        not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"wasi\"))),\n",
+          "to": ""
+        },
+        {
+          "from": "    not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"wasi\"))),\n",
+          "to": ""
+        }
+      ],
+      "sha256": "09f11800ea98f5c169e6d3d8a693ba18ee5e6d7c9e74b8744f7b9fb1db5909eb",
+      "reason": "Wisp supplies the proc-macro token bridge on Wasm; restore the upstream Syn parser APIs with the proc-macro feature enabled.",
+      "milestones": [
+        "client"
+      ]
     }
   ]
 }
