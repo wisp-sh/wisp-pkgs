@@ -3246,6 +3246,23 @@
       "milestones": [
         "client"
       ]
+    },
+    {
+      "name": "rustversion",
+      "version": "1.0.23",
+      "file": "build/build.rs",
+      "originalSha256": "4438b108d5b198ca43ef0a78509da89861020674abd05166addd1c3058afbfa6",
+      "edits": [
+        {
+          "from": "    let version = loop {\n",
+          "to": "    let version = loop {\n        if cfg!(target_os = \"wasi\") {\n            // The recipe verifies Rust 1.99.1 before running this build script.\n            break rustc::Version { minor: 99, patch: 1, channel: rustc::Channel::Stable };\n        }\n"
+        }
+      ],
+      "sha256": "af55bc870308eb927287da53fd51cc588034ba6c1b5331548d388065f72c159e",
+      "reason": "Use the compiler version already checked by the recipe when the WASI build script cannot spawn rustc.",
+      "milestones": [
+        "client"
+      ]
     }
   ]
 }
