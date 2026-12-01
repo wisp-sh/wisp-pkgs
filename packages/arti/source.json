@@ -3115,13 +3115,14 @@
       "name": "derive-deftly-macros",
       "version": "1.12.1",
       "milestones": [
-        "socks"
+        "socks",
+        "client"
       ],
       "file": "utils.rs",
       "originalSha256": "912ce3962a9b4043c4b47fe5b8d67ddede12175c8a3676544ed2425182b26636",
       "replacement": "patches/derive-deftly-utils.rs",
       "sha256": "e11f3524116955288ee55ae5ad708ce116a31ea694287b90785d2e31a1078b0d",
-      "reason": "The pinned tor-bytes and tor-socksproto callers use the unrenamed derive_deftly dependency. Emit its engine path without macro-host environment/filesystem introspection."
+      "reason": "The callers in both pinned Arti dependency graphs use the unrenamed derive_deftly dependency. Emit its engine path without macro-host environment/filesystem introspection."
     },
     {
       "name": "darling_macro",
@@ -3323,6 +3324,23 @@
       ],
       "sha256": "fb008549d67f3ed4563cd0cbc2a22b941e4f3972b226852c1e0df189e764a125",
       "reason": "Select the stable compiler channel already checked by the recipe without attempting a WASI subprocess.",
+      "milestones": [
+        "client"
+      ]
+    },
+    {
+      "name": "curve25519-dalek",
+      "version": "4.1.3",
+      "file": "build.rs",
+      "originalSha256": "c479ea95fa9cac8b3374564261c15cfcb110738ddcaa5e0852644b6083bd9189",
+      "edits": [
+        {
+          "from": "    if rustc_version::version_meta()\n        .expect(\"failed to detect rustc version\")\n        .channel\n        == rustc_version::Channel::Nightly\n    {\n        println!(\"cargo:rustc-cfg=nightly\");\n    }\n\n    let rustc_version = rustc_version::version().expect(\"failed to detect rustc version\");\n    if rustc_version.major == 1 && rustc_version.minor <= 64 {\n        // Old versions of Rust complain when you have an `unsafe fn` and you use `unsafe {}` inside,\n        // so for those we want to apply the `#[allow(unused_unsafe)]` attribute to get rid of that warning.\n        println!(\"cargo:rustc-cfg=allow_unused_unsafe\");\n    }\n",
+          "to": "    if !cfg!(target_os = \"wasi\") {\n        if rustc_version::version_meta()\n            .expect(\"failed to detect rustc version\")\n            .channel\n            == rustc_version::Channel::Nightly\n        {\n            println!(\"cargo:rustc-cfg=nightly\");\n        }\n\n        let rustc_version = rustc_version::version().expect(\"failed to detect rustc version\");\n        if rustc_version.major == 1 && rustc_version.minor <= 64 {\n            // Old versions of Rust complain when you have an `unsafe fn` and you use `unsafe {}` inside,\n            // so for those we want to apply the `#[allow(unused_unsafe)]` attribute to get rid of that warning.\n            println!(\"cargo:rustc-cfg=allow_unused_unsafe\");\n        }\n    }\n"
+        }
+      ],
+      "sha256": "f198e249560d4a16d44b1a6153eed284e4cabf5a25500885b076421f59e2b524",
+      "reason": "WASI build scripts cannot execute rustc; the pinned stable compiler needs neither the nightly nor the Rust 1.64 compatibility cfg.",
       "milestones": [
         "client"
       ]
