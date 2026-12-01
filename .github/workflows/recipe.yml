@@ -53,7 +53,7 @@ jobs:
       - uses: ./ci/wisp-buildtools
         if: inputs.package == 'arti'
         with:
-          ref: de84385ca06ce032eee3d176bf51a4d16b763801
+          ref: 455306254b7f14c83dd6d3e012fe38ae88304908
       - name: Download and verify the pinned LLVM bootstrap from buildtools
         if: inputs.llvm-bootstrap
         working-directory: .ci/wisp-buildtools

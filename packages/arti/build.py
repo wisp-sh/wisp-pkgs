@@ -195,6 +195,8 @@ def main():
                              '--target', APPLICATION_TARGET,
                              '--out-dir', build, '--offline', '--vendor-dir', vendored, '--wasmtime', runtime,
                              '--report', build / 'report.json', '--timeout', '1800']
+            if milestone == 'client':
+                argv.extend(['--cfg', 'tokio_unstable'])
             if args.collect_existing:
                 receipt = json.loads((build / 'report.json').read_text())
                 if (receipt['compiler']['sha256'] != toolchain['compiler']['moduleSha256']
