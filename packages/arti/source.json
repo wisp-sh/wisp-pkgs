@@ -3263,6 +3263,52 @@
       "milestones": [
         "client"
       ]
+    },
+    {
+      "name": "amplify",
+      "version": "4.9.0",
+      "file": "Cargo.toml",
+      "originalSha256": "b2dfee952da6d4651cd6119337a3924782075865a672cc426c32338ad9d217ee",
+      "edits": [
+        {
+          "from": "[target.'cfg(target_arch = \"wasm32\")'.dependencies.getrandom]",
+          "to": "[target.'cfg(all(target_arch = \"wasm32\", target_os = \"unknown\"))'.dependencies.getrandom]"
+        },
+        {
+          "from": "[target.'cfg(target_arch = \"wasm32\")'.dependencies.getrandom2]",
+          "to": "[target.'cfg(all(target_arch = \"wasm32\", target_os = \"unknown\"))'.dependencies.getrandom2]"
+        },
+        {
+          "from": "[target.'cfg(target_arch = \"wasm32\")'.dependencies.wasm-bindgen]",
+          "to": "[target.'cfg(all(target_arch = \"wasm32\", target_os = \"unknown\"))'.dependencies.wasm-bindgen]"
+        }
+      ],
+      "sha256": "786109a981ca823ecfab0d0649f5ba5a9c43cf8eff3526ef27866e106e19d0e4",
+      "reason": "Restrict browser JavaScript and randomness dependencies to wasm32-unknown-unknown; WASI supplies its own host interfaces.",
+      "milestones": [
+        "client"
+      ]
+    },
+    {
+      "name": "amplify_num",
+      "version": "0.5.4",
+      "file": "Cargo.toml",
+      "originalSha256": "7bd5cfd9d28e18d4836f1d588395cadeac10864374b02fb155f96abd3ecae2a4",
+      "edits": [
+        {
+          "from": "[target.'cfg(target_arch = \"wasm32\")'.dependencies.getrandom]",
+          "to": "[target.'cfg(all(target_arch = \"wasm32\", target_os = \"unknown\"))'.dependencies.getrandom]"
+        },
+        {
+          "from": "[target.'cfg(target_arch = \"wasm32\")'.dependencies.wasm-bindgen]",
+          "to": "[target.'cfg(all(target_arch = \"wasm32\", target_os = \"unknown\"))'.dependencies.wasm-bindgen]"
+        }
+      ],
+      "sha256": "d81cd4b019ad3fb8d239f6764ba5010d96b33c8d4db30c289303f7e23762005a",
+      "reason": "Restrict browser JavaScript and randomness dependencies to wasm32-unknown-unknown; WASI supplies its own host interfaces.",
+      "milestones": [
+        "client"
+      ]
     }
   ]
 }
