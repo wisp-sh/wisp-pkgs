@@ -3158,6 +3158,18 @@
       "milestones": [
         "client"
       ]
+    },
+    {
+      "name": "zerocopy",
+      "version": "0.8.63",
+      "file": "build.rs",
+      "originalSha256": "075d31f4f99cf4e42132e9c3652c846de832576e2f18be281b16405235644fcd",
+      "replacement": "patches/zerocopy-wasi-build.rs",
+      "sha256": "6c3a04636d99729b6b47685866b2dea31b95632e6f0251a68e08cdab5d20201b",
+      "reason": "Use the compiler version already checked by the recipe when the WASI build script cannot spawn rustc.",
+      "milestones": [
+        "client"
+      ]
     }
   ]
 }
