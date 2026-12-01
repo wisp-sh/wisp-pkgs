@@ -3094,7 +3094,8 @@
       "sha256": "14597ee18bd7e4fdd62704db6aa5c64ebe07c4f417f846949e93483574ec757d",
       "reason": "Type-check total_cmp while compiling the Wasm build script, avoiding a subprocess-only autocfg probe.",
       "milestones": [
-        "socks"
+        "socks",
+        "client"
       ]
     },
     {
