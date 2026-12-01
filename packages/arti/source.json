@@ -3102,7 +3102,8 @@
       "name": "educe",
       "version": "0.4.23",
       "milestones": [
-        "socks"
+        "socks",
+        "client"
       ],
       "file": "src/lib.rs",
       "originalSha256": "ba0412be175d97fd410c6df0d9bd562806857e968d092e20aa884a770f6b1f67",
