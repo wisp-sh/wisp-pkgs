@@ -3146,6 +3146,18 @@
       "milestones": [
         "client"
       ]
+    },
+    {
+      "name": "libc",
+      "version": "0.2.191",
+      "file": "build.rs",
+      "originalSha256": "e70593206df4d2a3138eab463567e0ae8f91c1bea565da4ab5370ea8986840ac",
+      "replacement": "patches/libc-wasi-build.rs",
+      "sha256": "6104de3363cb1a29a4b9cabea47bf6271fd1c5c291cc12770fa87ac3446639bb",
+      "reason": "Use the compiler version already checked by the recipe when the WASI build script cannot spawn rustc.",
+      "milestones": [
+        "client"
+      ]
     }
   ]
 }
