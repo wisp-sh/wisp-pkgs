@@ -3132,6 +3132,18 @@
       "milestones": [
         "client"
       ]
+    },
+    {
+      "name": "derive_builder_macro_fork_arti",
+      "version": "0.11.2",
+      "file": "src/lib.rs",
+      "originalSha256": "a960955946044266b278511deb0fd26475a5ca7a30a6ac3d1cd2b588eb173839",
+      "replacement": "patches/derive-builder-macro-parse2.rs",
+      "sha256": "fbace6a59a5813fba82dcad99642cb1e2492325277bc39a1d43defdf43b34dea",
+      "reason": "Parse the derive input through proc-macro2 because syn 1 disables parse_macro_input on Wasm.",
+      "milestones": [
+        "client"
+      ]
     }
   ]
 }
