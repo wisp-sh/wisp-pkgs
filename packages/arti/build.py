@@ -325,6 +325,10 @@ def main():
     if report['status'] == 'blocked' and not report['blockers']:
         report['blockers'].append({'stage': 'client-execution', 'message': 'Tor bootstrap and connection have not succeeded.'})
     write(out / 'report.json', report)
+    if report['status'] == 'blocked':
+        for blocker in report['blockers']:
+            summary = {'stage': blocker['stage'], 'message': blocker['message'][:1600]}
+            print('arti blocker: ' + json.dumps(summary), file=sys.stderr)
     print(f"arti: {report['status']}; report: {out / 'report.json'}")
     return 0 if report['status'] == 'passed' else 1
 
