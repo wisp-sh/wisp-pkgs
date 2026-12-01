@@ -33,8 +33,8 @@ spec.loader.exec_module(runner)
 out = args.out.resolve()
 build = runner.Builder(SimpleNamespace(manifest_path=package / 'client/Cargo.toml', out_dir=out,
     wasmtime=os.environ.get('WISP_RUST_WASMTIME', str(checkout_root('wisp','vise')/'.tools/shared-hosts/vise-wasmtime-49.0.1/wasmtime')),
-    target='wasm32-wasip1', report=out / 'report.json', cargo='cargo',
-    vendor_dir=package / 'cache/client-verified-vendor', timeout=1800, crate_type='bin'))
+    target='wasm32-wasip3', report=out / 'report.json', cargo='cargo',
+    vendor_dir=package / 'cache/client-verified-vendor', timeout=1800, crate_type='rlib'))
 metadata = json.loads(args.metadata.read_text())
 build.source_snapshot(metadata)
 build.packages = {p['id']: p for p in metadata['packages']}

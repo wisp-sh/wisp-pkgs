@@ -1,7 +1,8 @@
 # Arti
 
-Arti 0.47.0, packaged from pinned upstream sources with the
-Wasm-hosted Rust toolchain. tor-socksproto executable and upstream Rust library compatibility milestone.
+Arti 0.47.0, built from pinned upstream sources with the Wasm-hosted Rust
+toolchain targeting WASI Preview 3. This recipe tracks the tor-socksproto
+executable and upstream Rust library compatibility milestone.
 
 ## Supported interface
 

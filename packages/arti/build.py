@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from package_support import checkout_root
 LOCK = json.loads((HERE / 'source.json').read_text())
+APPLICATION_TARGET = 'wasm32-wasip3'
 
 def digest(path):
     with Path(path).open('rb') as stream:
@@ -142,8 +143,8 @@ def main():
         if not runner.is_file() or not runtime.is_file():
             raise RuntimeError('Rust runner or WASIp3 Wasmtime host missing; source the buildtools environment')
         compatibility = LOCK.get('runnerCompatibility', {})
-        if compatibility and digest(runner) not in (compatibility['patchedSha256'], compatibility['upstreamSha256']):
-            raise RuntimeError('installed Rust runner differs from both pinned compatible runners')
+        if digest(runner) != compatibility['upstreamSha256']:
+            raise RuntimeError('installed Rust runner differs from the pinned Preview 3 runner')
         for patch in compatibility.get('patches', []):
             if digest(HERE / patch['path']) != patch['sha256']:
                 raise RuntimeError('Rust runner patch checksum mismatch')
@@ -151,7 +152,7 @@ def main():
         if toolchain.get('rustVersion') != '1.99.1':
             raise RuntimeError('This recipe is tested with Rust 1.99.1; configured toolchain differs')
         report['toolchain'] = {'rustVersion': toolchain['rustVersion'], 'compilerHost': toolchain['compilerHost'],
-                               'applicationTarget': 'wasm32-wasip1', 'compilerSha256': toolchain['compiler']['moduleSha256'],
+                               'applicationTarget': APPLICATION_TARGET, 'compilerSha256': toolchain['compiler']['moduleSha256'],
                                'wasmtime': str(runtime)}
         # Keep the official CLI release archive as the pinned source record,
         # even though the first executable milestone is an upstream subcrate.
@@ -176,7 +177,7 @@ def main():
         report['tests'].append({'name': 'rust-runner-compatibility', 'passed': checks.returncode == 0,
                                 'stdout': 'logs/runner-compatibility.stdout', 'stderr': 'logs/runner-compatibility.stderr'})
         if checks.returncode:
-            raise RuntimeError('Rust runner compatibility checks failed; apply patches/rust-runner-compatibility.patch')
+            raise RuntimeError('Rust runner compatibility checks failed')
         # Both builds are attempted even if the SOCKS milestone fails.
         for milestone in ['socks', 'client']:
             print(f'arti: fetching and building {milestone}', flush=True)
@@ -191,13 +192,14 @@ def main():
                         destination.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copyfile(file, destination)
             argv = [sys.executable, '-I', runner, 'build', '--manifest-path', HERE / milestone / 'Cargo.toml',
+                             '--target', APPLICATION_TARGET,
                              '--out-dir', build, '--offline', '--vendor-dir', vendored, '--wasmtime', runtime,
                              '--report', build / 'report.json', '--timeout', '1800']
             if args.collect_existing:
                 receipt = json.loads((build / 'report.json').read_text())
                 if (receipt['compiler']['sha256'] != toolchain['compiler']['moduleSha256']
                         or receipt['manifestPath'] != str(HERE / milestone / 'Cargo.toml')
-                        or receipt['target'] != 'wasm32-wasip1'):
+                        or receipt['target'] != APPLICATION_TARGET):
                     raise RuntimeError('existing receipt identity differs from this build')
                 artifact_record = receipt.get('artifact')
                 complete = (artifact_record and Path(artifact_record['path']).is_file()
@@ -227,7 +229,11 @@ def main():
             report['artifacts'].append({'path': artifact.name, 'sha256': digest(artifact)})
             # Client execution requires network/storage integration and must remain
             # visible as a separate stage. Never claim bootstrap from compilation.
-            argv = [runtime, 'run', '-Ccache=y', '-Oopt-level=0', artifact]
+            argv = [runtime, 'run', '-Sp3=y', '-Ccache=y', '-Oopt-level=0']
+            if milestone == 'client':
+                argv.extend(['-Sinherit-network=y', '-Sallow-ip-name-lookup=y', '--dir', out,
+                             '--env', f'HOME={out}'])
+            argv.append(artifact)
             test = command(milestone + '-run', argv, timeout=120)
             expected = 'truncated input passed' if milestone == 'socks' else 'Tor bootstrap and connection passed'
             passed = test.returncode == 0 and expected in test.stdout
@@ -242,7 +248,7 @@ def main():
                     ('decode-trailing', '050100050100030b6578616d706c652e636f6d0050cafe', 0, 'trailing-bytes=2'),
                     ('truncated', '05', 1, 'truncated SOCKS handshake'),
                     ('invalid-hex', 'xyz', 1, 'complete hexadecimal bytes')]:
-                    check = command('socks-' + label, [runtime, 'run', '-Ccache=y', '-Oopt-level=0', artifact, '--parse', argument], timeout=120)
+                    check = command('socks-' + label, [*argv, '--parse', argument], timeout=120)
                     valid = check.returncode == expected_code and expected_output in check.stdout + check.stderr
                     report['tests'].append({'name': 'socks-' + label, 'passed': valid, 'exitCode': check.returncode,
                                             'stdout': 'logs/socks-' + label + '.stdout', 'stderr': 'logs/socks-' + label + '.stderr'})

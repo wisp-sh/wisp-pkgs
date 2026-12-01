@@ -3076,7 +3076,7 @@
     "sourcePath": "rust/scripts/runner.py",
     "originalSha256": "9b6977d0efd834cb60a844b72cafc3f686f60cf7944a3e7c8e28c63359f0aa51",
     "patchedSha256": "d5ad9ce8282f16084067adce8b7cbbd158aa749358f51f3c79437ba99b8fba36",
-    "upstreamSha256": "059a986807604279c48f5c009b917b10eddf316895ca4a431956073f25e9fe68",
+    "upstreamSha256": "81f06acdb9005795ca7ed6158b20c4a3f017da0e5ec0c1124078ada592d0dea3",
     "patches": [
       {
         "path": "patches/rust-runner-compatibility.patch",
@@ -3120,6 +3120,18 @@
       "replacement": "patches/derive-deftly-utils.rs",
       "sha256": "e11f3524116955288ee55ae5ad708ce116a31ea694287b90785d2e31a1078b0d",
       "reason": "The pinned tor-bytes and tor-socksproto callers use the unrenamed derive_deftly dependency. Emit its engine path without macro-host environment/filesystem introspection."
+    },
+    {
+      "name": "darling_macro",
+      "version": "0.14.4",
+      "file": "src/lib.rs",
+      "originalSha256": "1dbd1ed31a7db5ff7995bd1dd494e962645e6ff62b0f88807fe1b6025523f187",
+      "replacement": "patches/darling-macro-parse2.rs",
+      "sha256": "3894a0a43de16b549ffd7b33e9e25f96cf7f1d51eb5843473e50bbb950f78d45",
+      "reason": "Parse derive inputs through proc-macro2 because syn 1 disables parse_macro_input on Wasm.",
+      "milestones": [
+        "client"
+      ]
     }
   ]
 }
