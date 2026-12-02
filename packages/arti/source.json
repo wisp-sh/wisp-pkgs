@@ -3441,6 +3441,23 @@
       "milestones": [
         "client"
       ]
+    },
+    {
+      "name": "num-bigint-dig",
+      "version": "0.8.6",
+      "file": "Cargo.toml",
+      "originalSha256": "04a7ed71706ef6637f12982772ee3772074df403647e74c4c5830fc823555257",
+      "edits": [
+        {
+          "from": "prime = [\"rand/std_rng\"]",
+          "to": "prime = [\"rand\", \"rand/std_rng\"]"
+        }
+      ],
+      "sha256": "b2f6aa7b918a07089d3e3f50729ff36da765c584e83962233bef16d649e7144a",
+      "reason": "Cargo implicitly enables the optional rand feature when prime requests rand/std_rng. Spell out the same feature for the pinned Wisp runner.",
+      "milestones": [
+        "client"
+      ]
     }
   ]
 }
