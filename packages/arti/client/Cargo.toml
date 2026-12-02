@@ -8,4 +8,5 @@ publish = false
 
 [dependencies]
 arti-client = { version = "=0.47.0", default-features = false, features = ["tokio", "rustls"] }
+rustls = { version = "=0.23.46", default-features = false, features = ["ring"] }
 tokio = { version = "1", features = ["rt", "macros"] }

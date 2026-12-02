@@ -18,7 +18,7 @@
         "rustls"
       ],
       "defaultFeatures": false,
-      "lockSha256": "711675519e5130961def7593974e982a828e3cffc2e4da7bccac0b25a62c53dc"
+      "lockSha256": "809362e30db0295d6a575f63b277e449a959aa4db9bcc7793554640c63e6a144"
     }
   },
   "crates": [
@@ -3520,6 +3520,111 @@
       ],
       "sha256": "9b395ae0050a3511dac8a077f2d817743b87575446334f30b45aa3bb7dd499e3",
       "reason": "Forward each flow-control call directly to its existing implementation because the Wasm macro host uses a fresh instance for each enum_dispatch invocation.",
+      "milestones": [
+        "client"
+      ]
+    },
+    {
+      "name": "fslock-guard",
+      "version": "0.9.0",
+      "file": "src/lib.rs",
+      "originalSha256": "a085b86a86c627011cf21303aad417ad76553efc616bb00df3319cf148ce25f5",
+      "edits": [
+        {
+          "from": "use std::{fs, path::Path};\n",
+          "to": "use std::{fs, path::Path};\n\n#[cfg(target_os = \"wasi\")]\nuse std::path::PathBuf;\n\n/// Exclusive file-creation lock for the private WASI state and cache.\n/// If a process crashes, its marker remains and must be cleared externally.\n#[cfg(target_os = \"wasi\")]\n#[derive(Debug)]\npub struct LockFileGuard {\n    path: Option<PathBuf>,\n}\n\n#[cfg(target_os = \"wasi\")]\nimpl LockFileGuard {\n    /// Wait until the lock can be acquired.\n    pub fn lock(path: impl AsRef<Path>) -> std::io::Result<Self> {\n        loop {\n            if let Some(guard) = Self::try_lock(path.as_ref())? {\n                return Ok(guard);\n            }\n            std::thread::sleep(std::time::Duration::from_millis(50));\n        }\n    }\n\n    /// Acquire the lock atomically if its marker does not already exist.\n    pub fn try_lock(path: impl AsRef<Path>) -> std::io::Result<Option<Self>> {\n        let path = path.as_ref();\n        match fs::File::create_new(path) {\n            Ok(_) => Ok(Some(Self { path: Some(path.to_owned()) })),\n            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => Ok(None),\n            Err(err) => Err(err),\n        }\n    }\n\n    /// Remove the marker and relinquish ownership.\n    pub fn delete_lock_file(mut self, path: impl AsRef<Path>) -> std::io::Result<()> {\n        if self.path.as_deref() != Some(path.as_ref()) {\n            return Err(std::io::Error::other(MismatchedPathError {}));\n        }\n        fs::remove_file(path)?;\n        self.path = None;\n        Ok(())\n    }\n}\n\n#[cfg(target_os = \"wasi\")]\nimpl Drop for LockFileGuard {\n    fn drop(&mut self) {\n        if let Some(path) = self.path.take() {\n            let _ = fs::remove_file(path);\n        }\n    }\n}\n"
+        },
+        {
+          "from": "#[derive(Debug)]\npub struct LockFileGuard {\n    /// A [`File`]",
+          "to": "#[cfg(not(target_os = \"wasi\"))]\n#[derive(Debug)]\npub struct LockFileGuard {\n    /// A [`File`]"
+        },
+        {
+          "from": "\nimpl LockFileGuard {\n    /// Try to open",
+          "to": "\n#[cfg(not(target_os = \"wasi\"))]\nimpl LockFileGuard {\n    /// Try to open"
+        },
+        {
+          "from": "\nimpl Drop for LockFileGuard {\n    // We pro-actively",
+          "to": "\n#[cfg(not(target_os = \"wasi\"))]\nimpl Drop for LockFileGuard {\n    // We pro-actively"
+        },
+        {
+          "from": "#[cfg(not(target_os = \"android\"))]\n",
+          "to": "#[cfg(not(any(target_os = \"android\", target_os = \"wasi\")))]\n"
+        },
+        {
+          "from": "#[cfg(all(not(windows), not(unix)))]\nmod os {",
+          "to": "#[cfg(all(not(windows), not(unix), not(target_os = \"wasi\")))]\nmod os {"
+        }
+      ],
+      "sha256": "ad02ab9a46b2dea27f52a08e2d1e9b3181d8ed185bd0a571462a51c93f2676fa",
+      "reason": "WASI does not expose advisory file locks; use exclusive creation of a marker file in the Arti WASI storage directories.",
+      "milestones": [
+        "client"
+      ]
+    },
+    {
+      "name": "tor-persist",
+      "version": "0.47.0",
+      "file": "src/lib.rs",
+      "originalSha256": "add64927c77c9558e4a1d3c772ee1c23b7e3ecf4e00a90937c4bb285f0bba272",
+      "edits": [
+        {
+          "from": "#[cfg(not(target_arch = \"wasm32\"))]",
+          "to": "#[cfg(any(not(target_arch = \"wasm32\"), target_os = \"wasi\"))]"
+        }
+      ],
+      "sha256": "da38d0000aaaa2c067fba70ef494c5c5db68a18543f4c5c0823119c5e4bf2990",
+      "reason": "Expose the existing filesystem-backed state manager on WASI, where fslock-guard provides exclusive marker-file locks.",
+      "milestones": [
+        "client"
+      ]
+    },
+    {
+      "name": "coarsetime",
+      "version": "0.1.38",
+      "file": "src/instant.rs",
+      "originalSha256": "58ce9309f762469c7bac4e32ce919c47d407a4289eabd8f5799c67edcc52b1ce",
+      "edits": [
+        {
+          "from": "    #[cfg(all(target_os = \"wasi\", not(feature = \"wasi-abi2\")))]\n",
+          "to": "    #[cfg(all(target_os = \"wasi\", target_env = \"p3\", not(feature = \"wasi-abi2\")))]\n    fn _now() -> u64 {\n        static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();\n        let elapsed = START.get_or_init(std::time::Instant::now).elapsed();\n        _timespec_to_u64(elapsed.as_secs(), elapsed.subsec_nanos()).saturating_add(1)\n    }\n\n    #[cfg(all(target_os = \"wasi\", not(target_env = \"p3\"), not(feature = \"wasi-abi2\")))]\n"
+        }
+      ],
+      "sha256": "ec6140d89a7aa01edaf6e49720c6e9cc8b4837a7ab447f1dfb06a38db6de25d6",
+      "reason": "Use the WASI Preview 3 monotonic clock through Rust std; reserve tick zero for an uninitialized cache.",
+      "milestones": [
+        "client"
+      ]
+    },
+    {
+      "name": "getrandom",
+      "version": "0.2.17",
+      "file": "src/wasi.rs",
+      "originalSha256": "45b95d98766cfdc0495cfe5da6c3b63e99dda34c334deee779cf146a29350344",
+      "edits": [
+        {
+          "from": "use core::{\n    mem::MaybeUninit,\n    num::{NonZeroU16, NonZeroU32},\n};\nuse wasi::random_get;\n\npub fn getrandom_inner",
+          "to": "use core::mem::MaybeUninit;\n#[cfg(not(target_env = \"p3\"))]\nuse core::num::{NonZeroU16, NonZeroU32};\n#[cfg(not(target_env = \"p3\"))]\nuse wasi::random_get;\n\n#[cfg(target_env = \"p3\")]\nunsafe extern \"C\" {\n    fn getentropy(buf: *mut core::ffi::c_void, len: usize) -> core::ffi::c_int;\n}\n\n#[cfg(target_env = \"p3\")]\npub fn getrandom_inner(dest: &mut [MaybeUninit<u8>]) -> Result<(), Error> {\n    for chunk in dest.chunks_mut(256) {\n        // SAFETY: the chunk is writable for exactly the requested length.\n        if unsafe { getentropy(chunk.as_mut_ptr().cast(), chunk.len()) } != 0 {\n            return Err(Error::UNEXPECTED);\n        }\n    }\n    Ok(())\n}\n\n#[cfg(not(target_env = \"p3\"))]\npub fn getrandom_inner"
+        }
+      ],
+      "sha256": "7d4cbb4da816a00da00893a5e2be6e531c988104c54dc36bbaf1b157aee80968",
+      "reason": "Route getrandom 0.2 through the pinned WASI Preview 3 libc getentropy implementation.",
+      "milestones": [
+        "client"
+      ]
+    },
+    {
+      "name": "ring",
+      "version": "0.17.14",
+      "file": "build.rs",
+      "originalSha256": "9d1928ffb1d8e15766c1c1b9ead73e4b81a21703dd25f7c27b87842a2e6e9cee",
+      "edits": [
+        {
+          "from": "fn main() {\n",
+          "to": "fn main() {\n    if cfg!(target_os = \"wasi\") && std::env::var(\"TARGET\").as_deref() == Ok(\"wasm32-wasip3\") {\n        println!(\"cargo:rustc-link-lib=static=ring_core_0_17_14_\");\n        return;\n    }\n"
+        }
+      ],
+      "sha256": "ace00ad61a3e0ebd23ddf1ffe2fd171dbf86d4bb0846404d14ae0bbc2d125053",
+      "reason": "Link ring’s pinned portable C archive supplied by the recipe without spawning the C compiler from the WASI build script.",
       "milestones": [
         "client"
       ]

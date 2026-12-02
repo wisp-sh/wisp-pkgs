@@ -6,15 +6,13 @@ executable and upstream Rust library compatibility milestone.
 
 ## Supported interface
 
-The SOCKS protocol milestone works. Full-client compilation and Tor networking
-remain incomplete, so this recipe does not provide a working Tor client.
+The SOCKS protocol milestone works. The full client remains experimental until
+it bootstraps Tor and opens a connection on WASI Preview 3.
 
-- Full Tor client is incomplete.
-- Full-client compilation received SIGKILL under memory pressure.
-- The selected libc build script separately reproduces unsupported WASI subprocess execution when querying rustc --version.
-- Tor bootstrap and connectivity remain unverified; networking needs further porting assessment.
-
-The WIT contract and wrapper sources in this directory define the exported API.
+The WASI client requires a private, preopened `HOME` and keeps its state and
+directory cache under `HOME/arti-wasip3`. After an abnormal exit, lock marker
+files remain in place. Clear a stale marker only after confirming that every
+client using that storage has exited.
 
 ## Build and verify
 
