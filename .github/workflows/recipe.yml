@@ -53,12 +53,14 @@ jobs:
       - uses: ./ci/wisp-buildtools
         if: inputs.package == 'arti'
         with:
-          ref: 455306254b7f14c83dd6d3e012fe38ae88304908
+          ref: 6e7ee03b67a19a94792a61ef08a118dc549ab734
       - name: Download and verify the pinned LLVM bootstrap from buildtools
         if: inputs.llvm-bootstrap
         working-directory: .ci/wisp-buildtools
+        env:
+          LLVM_BOOTSTRAP_REVISION: ${{ inputs.package == 'arti' && '455306254b7f14c83dd6d3e012fe38ae88304908' || '' }}
         run: |
-          revision=$(git rev-parse HEAD)
+          revision="${LLVM_BOOTSTRAP_REVISION:-$(git rev-parse HEAD)}"
           tag="llvm-bootstrap-$revision"
           archive="$RUNNER_TEMP/llvm-bootstrap.tar.gz"
           if ! curl --fail --silent --show-error --location --retry 3 \

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Arti milestones using Wasm rustc; never compile application code natively."""
+"""Build Arti milestones using Wasm rustc and the pinned WASI SDK."""
 from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 import tomllib
 import urllib.request
@@ -116,6 +117,27 @@ def vendor(milestone, offline):
         write(directory / '.cargo-checksum.json', {'files': checksums, 'package': crate['sha256']})
     return root
 
+def build_sqlite(command, vendored, archive, sdk):
+    sqlite, = (crate for crate in registry_packages('client') if crate['name'] == 'libsqlite3-sys')
+    source = vendored / f"libsqlite3-sys-{sqlite['version']}" / 'sqlite3/sqlite3.c'
+    clang, ar = (sdk / 'bin' / tool for tool in ('clang', 'llvm-ar'))
+    sysroot = sdk / 'share/wasi-sysroot'
+    if not clang.is_file() or not ar.is_file() or not sysroot.is_dir():
+        raise RuntimeError('WASI SDK is missing; provision the pinned Rust buildtools dependencies')
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.sqlite-', dir=archive.parent) as directory:
+        obj = Path(directory) / 'sqlite3.o'
+        output = Path(directory) / archive.name
+        result = command('sqlite-compile', [clang, '--target=' + APPLICATION_TARGET, '--sysroot=' + str(sysroot),
+                         '-O1', '-DSQLITE_THREADSAFE=0', '-DSQLITE_OMIT_LOAD_EXTENSION', '-DSQLITE_OMIT_WAL',
+                         '-c', source, '-o', obj])
+        if result.returncode:
+            raise RuntimeError('SQLite WASI compilation failed; see logs/sqlite-compile.stderr')
+        result = command('sqlite-archive', [ar, 'rcsD', output, obj])
+        if result.returncode:
+            raise RuntimeError('SQLite archive creation failed; see logs/sqlite-archive.stderr')
+        output.replace(archive)
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, default=HERE.parent.parent / 'build' / 'arti')
@@ -208,7 +230,11 @@ def main():
                              '--out-dir', build, '--offline', '--vendor-dir', vendored, '--wasmtime', runtime,
                              '--report', build / 'report.json', '--timeout', '1800']
             if milestone == 'client':
-                argv.extend(['--cfg', 'tokio_unstable'])
+                sqlite_archive = out / 'native/libsqlite3.a'
+                if not args.collect_existing:
+                    sdk = Path(os.environ.get('WISP_WASI_SDK', tools / 'clang/.toolchains/wasi-sdk-34.0-x86_64-linux'))
+                    build_sqlite(command, vendored, sqlite_archive, sdk)
+                argv.extend(['--cfg', 'tokio_unstable', '--static-library', sqlite_archive])
             if args.collect_existing:
                 receipt = json.loads((build / 'report.json').read_text())
                 if (receipt['compiler']['sha256'] != toolchain['compiler']['moduleSha256']
@@ -218,6 +244,10 @@ def main():
                 artifact_record = receipt.get('artifact')
                 complete = (artifact_record and Path(artifact_record['path']).is_file()
                             and digest(artifact_record['path']) == artifact_record['sha256'])
+                if complete and milestone == 'client':
+                    linked = receipt.get('staticLibraries', {}).get('sqlite3')
+                    if not sqlite_archive.is_file() or not linked or digest(sqlite_archive) != linked['sha256']:
+                        raise RuntimeError('existing client receipt differs from the SQLite archive')
                 stderr = (logs / (milestone + '-build.stderr')).read_text()
                 result = subprocess.CompletedProcess(argv, 0 if complete else 2, '', stderr)
                 report['commands'].append({'argv': [str(a) for a in argv], 'collectedExisting': True,
