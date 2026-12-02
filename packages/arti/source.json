@@ -3386,6 +3386,61 @@
       "milestones": [
         "client"
       ]
+    },
+    {
+      "name": "synstructure",
+      "version": "0.13.2",
+      "file": "src/lib.rs",
+      "originalSha256": "3b5257f913626d42994c3d7e93a2a7c37aa7b918ac74c52a9bcd013fdfffd631",
+      "edits": [
+        {
+          "from": "        not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"wasi\"))),\n",
+          "to": ""
+        },
+        {
+          "from": "    not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"wasi\"))),\n",
+          "to": ""
+        }
+      ],
+      "sha256": "046c0ba50c6eb15e7aa3826e2c24cdc44c87b5aebcbdc4f56d3a488a00f09f58",
+      "reason": "Wisp supplies the Wasm proc-macro token bridge. Restore the feature-gated upstream helpers used by asn1-rs-derive.",
+      "milestones": [
+        "client"
+      ]
+    },
+    {
+      "name": "synstructure",
+      "version": "0.13.2",
+      "file": "src/macros.rs",
+      "originalSha256": "aeb108a0cc8e536286eef6bf041e21716a04116303ec233920f221e2df7f7d40",
+      "edits": [
+        {
+          "from": "    not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"wasi\"))),\n",
+          "to": ""
+        }
+      ],
+      "sha256": "c79a7f40b862019c2875d3f2f06d3161f73b05cb39eadb220425e53de3a36a90",
+      "reason": "Wisp supplies the Wasm proc-macro token bridge. Restore the feature-gated upstream helpers used by asn1-rs-derive.",
+      "milestones": [
+        "client"
+      ]
+    },
+    {
+      "name": "libm",
+      "version": "0.2.16",
+      "file": "configure.rs",
+      "originalSha256": "884fa9c05c600d03450b15651665848e88b09cf602f86c843e55e5e1ee0a4772",
+      "edits": [
+        {
+          "from": "            target_vendor: env::var(\"CARGO_CFG_TARGET_VENDOR\").unwrap(),",
+          "to": "            target_vendor: match env::var(\"CARGO_CFG_TARGET_VENDOR\") {\n                Err(env::VarError::NotPresent) if cfg!(target_os = \"wasi\") => \"unknown\".into(),\n                value => value.unwrap(),\n            },"
+        }
+      ],
+      "sha256": "d5ff5c2e406cc529e53eeb43da89114d64c96e5ed5e6a7eff1db94e58a30f9c6",
+      "reason": "The pinned Wisp runner omits CARGO_CFG_TARGET_VENDOR. Use the vendor reported by rustc for its Wasm targets when that variable is absent on the WASI build host.",
+      "milestones": [
+        "client"
+      ]
     }
   ]
 }
