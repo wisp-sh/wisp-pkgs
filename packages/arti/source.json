@@ -3458,6 +3458,71 @@
       "milestones": [
         "client"
       ]
+    },
+    {
+      "name": "tor-proto",
+      "version": "0.47.0",
+      "file": "src/stream/flow_ctrl/state.rs",
+      "originalSha256": "98cef80c56b0f0df42fece58cb1e63cdfab842753c709d302bc61a66bd805bf9",
+      "edits": [
+        {
+          "from": "#[enum_dispatch::enum_dispatch]\n",
+          "to": ""
+        },
+        {
+          "from": "///\n/// We use a trait so that we can use `enum_dispatch` on the inner [`StreamFlowCtrlInner`] enum.\n#[enum_dispatch::enum_dispatch(StreamFlowCtrlInner)]\n",
+          "to": ""
+        },
+        {
+          "from": "///\n/// We use a trait so that we can use `enum_dispatch` on the inner [`HalfStreamFlowCtrlInner`] enum.\n/// While this may seem unnecessary since this trait currently only has two methods,\n/// it's consistent with the [`FlowCtrlHooks`] trait above.\n#[enum_dispatch::enum_dispatch(HalfStreamFlowCtrlInner)]\n",
+          "to": ""
+        },
+        {
+          "from": "        self.inner.can_send(msg)\n",
+          "to": "        match &self.inner {\n            StreamFlowCtrlInner::Window(flow) => flow.can_send(msg),\n            StreamFlowCtrlInner::XonXoff(flow) => flow.can_send(msg),\n        }\n"
+        },
+        {
+          "from": "        self.inner.about_to_send(msg)\n",
+          "to": "        match &mut self.inner {\n            StreamFlowCtrlInner::Window(flow) => flow.about_to_send(msg),\n            StreamFlowCtrlInner::XonXoff(flow) => flow.about_to_send(msg),\n        }\n"
+        },
+        {
+          "from": "        self.inner.put_for_incoming_sendme(msg)\n",
+          "to": "        match &mut self.inner {\n            StreamFlowCtrlInner::Window(flow) => flow.put_for_incoming_sendme(msg),\n            StreamFlowCtrlInner::XonXoff(flow) => flow.put_for_incoming_sendme(msg),\n        }\n"
+        },
+        {
+          "from": "        self.inner.handle_incoming_xon(msg)\n",
+          "to": "        match &mut self.inner {\n            StreamFlowCtrlInner::Window(flow) => flow.handle_incoming_xon(msg),\n            StreamFlowCtrlInner::XonXoff(flow) => flow.handle_incoming_xon(msg),\n        }\n"
+        },
+        {
+          "from": "        self.inner.handle_incoming_xoff(msg)\n",
+          "to": "        match &mut self.inner {\n            StreamFlowCtrlInner::Window(flow) => flow.handle_incoming_xoff(msg),\n            StreamFlowCtrlInner::XonXoff(flow) => flow.handle_incoming_xoff(msg),\n        }\n"
+        },
+        {
+          "from": "        self.inner.maybe_send_xon(rate, buffer_len)\n",
+          "to": "        match &mut self.inner {\n            StreamFlowCtrlInner::Window(flow) => flow.maybe_send_xon(rate, buffer_len),\n            StreamFlowCtrlInner::XonXoff(flow) => flow.maybe_send_xon(rate, buffer_len),\n        }\n"
+        },
+        {
+          "from": "        self.inner.maybe_send_xoff(buffer_len)\n",
+          "to": "        match &mut self.inner {\n            StreamFlowCtrlInner::Window(flow) => flow.maybe_send_xoff(buffer_len),\n            StreamFlowCtrlInner::XonXoff(flow) => flow.maybe_send_xoff(buffer_len),\n        }\n"
+        },
+        {
+          "from": "        self.inner.inbound_queue_max_len()\n",
+          "to": "        match &self.inner {\n            StreamFlowCtrlInner::Window(flow) => flow.inbound_queue_max_len(),\n            StreamFlowCtrlInner::XonXoff(flow) => flow.inbound_queue_max_len(),\n        }\n"
+        },
+        {
+          "from": "        self.inner.handle_incoming_dropped(msg_count)\n",
+          "to": "        match &mut self.inner {\n            HalfStreamFlowCtrlInner::Window(flow) => flow.handle_incoming_dropped(msg_count),\n            HalfStreamFlowCtrlInner::XonXoff(flow) => flow.handle_incoming_dropped(msg_count),\n        }\n"
+        },
+        {
+          "from": "        self.inner.handle_incoming_msg(msg)\n",
+          "to": "        match &mut self.inner {\n            HalfStreamFlowCtrlInner::Window(flow) => flow.handle_incoming_msg(msg),\n            HalfStreamFlowCtrlInner::XonXoff(flow) => flow.handle_incoming_msg(msg),\n        }\n"
+        }
+      ],
+      "sha256": "9b395ae0050a3511dac8a077f2d817743b87575446334f30b45aa3bb7dd499e3",
+      "reason": "Forward each flow-control call directly to its existing implementation because the Wasm macro host uses a fresh instance for each enum_dispatch invocation.",
+      "milestones": [
+        "client"
+      ]
     }
   ]
 }
